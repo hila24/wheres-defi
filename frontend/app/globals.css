@@ -1,0 +1,31 @@
+/* מזריק את שכבות Tailwind (base/components/utilities). בלי אלה — אף מחלקת Tailwind לא תעבוד. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* בסיס: גופן מערכת נעים לעברית, רקע בהיר. */
+body {
+  font-family: system-ui, 'Segoe UI', 'Arimo', 'Rubik', sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+/* מפת Leaflet חייבת גובה מפורש אחרת לא תוצג. */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  border-radius: 0.75rem;
+}
+
+/* מצב אופליין (גיבוי LoRa): מאפירים רק את שכבת האריחים כדי לרמז ש"אין אינטרנט" והמפה שמורה מראש.
+   מכוונים ל-tile-pane בלבד כדי שהסמנים (ירוק/אדום/מסלול) יישארו צבעוניים וברורים. */
+.offline-map .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.85) brightness(1.05);
+}
+
+/* אנימציית פעימה להתראת אמת נכנסת. */
+@keyframes alertPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
+  50% { box-shadow: 0 0 0 22px rgba(220, 38, 38, 0); }
+}
+.alert-pulse { animation: alertPulse 1s infinite; }

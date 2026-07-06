@@ -1,0 +1,17 @@
+# תלויות
+node_modules/
+
+# בנייה
+dist/
+.next/
+.next-*/
+out/
+
+# סודות סביבה — לעולם לא עולים ל-GitHub
+.env
+.env.local
+.env.production
+
+# מערכת
+.DS_Store
+*.log

@@ -1,0 +1,71 @@
+# שקף הגנה — "איפה דפי בתנועה"
+
+---
+
+## דף 1 — פרטי הפרויקט
+
+- **שם הפרויקט:** איפה דפי בתנועה — רשת דפיברילטורים ניידים מעל LoRa/Meshtastic
+- **מבצעים:** ______________  ·  ______________
+- **GitHub:** `https://github.com/<user>/wheres-defi`  (של כל מבצע)
+- **כתובת בענן:** `https://<your-app>.vercel.app`
+- **סטאק:** Next.js 14 + Tailwind · Express + TypeScript · PostgreSQL · MongoDB · Leaflet · OpenRouteService · Socket.IO · JWT (access + refresh)
+- **3 אפליקציות (אותו קוד, פורט לפי תפקיד):** מוקד/אדמין :3000 · מתנדב :3001 · מטייל :3002
+
+---
+
+## דף 2 — באגים ומגבלות ידועות (Known Issues)
+
+1. **ניתוב אופניים דורש מפתח ORS** — ללא `ORS_API_KEY` המסלול מוצג כקו ישר (fallback מכוון, מסומן ב-UI כ"קו ישר").
+2. **Dead-reckoning מפושט** — מניח מהירות קבועה ואינטרפולציה לינארית לאורך הטרק; אינו מתחשב בעצירות/שיפועים.
+3. **SMS/Push מדומים** — אין שליחה אמיתית; זהו סימולטור הדגמה (לפי דרישת המפרט).
+4. **סיסמת אדמין 1234** — חלשה במכוון (דרישת הקורס); בפרודקשן תוחלף.
+5. **access token בזיכרון בלבד** — אובד ברענון דף; משוחזר אוטומטית דרך refresh cookie.
+6. **מפות אונליין** — אריחי OSM נטענים מהרשת; מפות אופליין (PWA) הן stretch שלא מומש.
+7. **benchmark דורש זריעה** — יש להריץ `npm run seed -- 500000` לפני `npm run bench`.
+8. **3 האפליקציות** — יש להשתמש ב-`dev:admin`/`dev:volunteer`/`dev:hiker` (כל אחת עם `NEXT_DIST_DIR` נפרד); הרצת `next dev` רגיל 3 פעמים על אותה תיקייה דורסת את ה-build ומחזירה 404.
+9. **CORS** — ה-Backend מתיר במפורש את שלושת פורטי ה-frontend (`FRONTEND_ORIGINS`).
+
+---
+
+## דף 3 — ארכיטקטורה + קטעי קוד
+
+### זרימה מקצה-לקצה
+```
+מקור הקריאה (שני מסלולים לאותו createIncident):
+  [מוקד :3000] לחיצה על המפה → POST /api/incidents
+  [מטייל :3002] כפתור SOS → POST /api/hikers/:id/sos
+        → הערכת מיקום המטייל מהמסלול (dead-reckoning)
+        ↓
+createIncident:  geo-fencing (bounding-box + אינדקס, Haversine)   [PostgreSQL]
+   → בחירת מתנדב + הערכת מיקומו → מסלול אופניים                  [OpenRouteService]
+   → שמירת אירוע [MongoDB] → התראה היברידית (Push + LoRa)  →  Socket.IO
+        ↓
+  [מתנדב :3001] התראת אמת רועשת → "אני בדרך" (POST /ack) → ניווט חי → גיבוי LoRa (אופליין)
+  [מוקד :3000]  האזעקה מופיעה בזמן אמת בטאב "אזעקות"
+```
+
+### קטע 1 — bounding-box + אינדקס (בונוס 2)  `services/geofencing.ts`
+```sql
+WHERE d.is_working = true
+  AND d.lat BETWEEN $3 AND $4   -- מנצל את idx_defib_lat_lon
+  AND d.lon BETWEEN $5 AND $6   -- מצמצם מ-500k ל-~300 מועמדים
+```
+`npm run bench`: **עם אינדקס ~1.2ms (Bitmap Index Scan)** מול **בלי אינדקס ~26ms (Seq Scan)** — פי ~22.
+
+### קטע 2 — dead-reckoning (בונוס 1)  `services/deadReckoning.ts`
+```ts
+const elapsedH = (now - trackStart) / 3_600_000;
+const distanceMeters = speed_kmh * 1000 * elapsedH;   // מרחק משוער שנסע
+const p = pointAlongPath(track, distanceMeters);       // נקודה על הטרק
+// uncertaintyMeters גדל עם הזמן מאז השידור האחרון → הילת אי-ודאות במפה
+```
+
+### קטע 3 — JWT עם רענון  `routes/auth.ts` + `lib/adminAuth.ts`
+```ts
+// access token קצר (15ד') ב-body; refresh token (7י') ב-httpOnly cookie
+// authFetch: על 401 → מנסה /refresh פעם אחת → שולח שוב עם token מרוענן
+```
+
+### שני מסדי נתונים — למה?
+- **SQL (Postgres):** נתונים רלציוניים עם קשרים ושאילתות טווח (רג'יסטרי + geo-fencing).
+- **NoSQL (Mongo):** מסמכים גמישים ללא סכמה קשיחה (אירועים, לוג telemetry, תוכן CMS נערך).
