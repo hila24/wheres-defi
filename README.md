@@ -10,7 +10,16 @@
 
 ## 🌐 כתובת בענן
 
-_(ימולא לאחר הפריסה — ראו סעיף "פריסה לענן")_ — `https://<your-app>.vercel.app`
+הפרויקט פרוס ב-[Render](https://render.com) (שני שרתים: Next.js + Express) עם [Neon](https://neon.tech) (PostgreSQL) ו-[MongoDB Atlas](https://www.mongodb.com/atlas):
+
+| רכיב | כתובת |
+|------|--------|
+| 🖥️ אפליקציית מערכת/מוקד (admin) | https://wheres-defi-web.onrender.com/ |
+| 🚴 אפליקציית מתנדב (volunteer) | https://wheres-defi-1.onrender.com/volunteer |
+| 🥾 אפליקציית מטייל (hiker) | https://wheres-defi-hiker.onrender.com/hiker |
+| ⚙️ שרת API (Express) | https://wheres-defi.onrender.com/ |
+
+> התחברות אדמין: `micha` / `1234`. השירותים בתוכנית החינמית של Render "נרדמים" אחרי 15 דק' חוסר פעילות — הטעינה הראשונה עשויה לקחת ~30-50 שניות.
 
 ---
 

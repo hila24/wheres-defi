@@ -9,8 +9,9 @@ out/
 
 # סודות סביבה — לעולם לא עולים ל-GitHub
 .env
-.env.local
-.env.production
+.env.*
+# חוץ מקובץ הדוגמה — הוא כן עולה (בלי ערכים)
+!.env.example
 
 # מערכת
 .DS_Store
