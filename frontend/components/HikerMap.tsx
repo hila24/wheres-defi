@@ -44,10 +44,10 @@ export default function HikerMap({
           <Popup>מיקומך האחרון (צ׳ק-אין)</Popup>
         </CircleMarker>
       )}
-      {/* מיקום מוערך אחרי SOS (אדום) */}
+      {/* מיקום המצוקה — פין שנועץ על המפה, או המיקום המוערך שנשלח למוקד (אדום) */}
       {estimate && (
         <CircleMarker center={[estimate.lat, estimate.lon]} radius={9} pathOptions={{ color: '#dc2626', fillColor: '#dc2626', fillOpacity: 0.9 }}>
-          <Popup>מיקום מוערך שנשלח למוקד</Popup>
+          <Popup>📍 מיקום המצוקה</Popup>
         </CircleMarker>
       )}
     </MapContainer>

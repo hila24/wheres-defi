@@ -6,6 +6,7 @@ dist/
 .next/
 .next-*/
 out/
+*.tsbuildinfo
 
 # סודות סביבה — לעולם לא עולים ל-GitHub
 .env
@@ -16,3 +17,7 @@ out/
 # מערכת
 .DS_Store
 *.log
+
+# מצגות וקבצים זמניים של Office (לא עולים לגיט)
+*.pptx
+~$*

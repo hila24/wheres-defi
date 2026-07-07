@@ -145,8 +145,8 @@ function RegisterForm({ onRegistered }: { onRegistered: (id: number) => void }) 
 
 // ---------- לוח המטייל: מיקום, צ'ק-אין, SOS ----------
 function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () => void; onRefresh: () => void }) {
-  const [mode, setMode] = useState<'idle' | 'checkin' | 'route' | 'sos'>('idle'); // checkin=מיקום, route=מסלול, sos=סימון מצוקה
-  const [sosPoint, setSosPoint] = useState<Point | null>(null); // נקודת מצוקה שסומנה ידנית
+  const [mode, setMode] = useState<'idle' | 'checkin' | 'route'>('idle'); // checkin=עדכון מיקום, route=עריכת מסלול
+  const [sosPoint, setSosPoint] = useState<Point | null>(null); // נקודת מצוקה שנוֹעצה על המפה (בכל רגע, לא רק ב-SOS)
   const [sos, setSos] = useState<any | null>(null);
   const [msg, setMsg] = useState('');
   const [devices, setDevices] = useState<Defib[]>([]);   // דפיברילטורים להצגה על המפה
@@ -164,11 +164,15 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
     await api(`/api/hikers/${hiker.id}/checkin`, { method: 'POST', body: JSON.stringify({ lat, lon }) });
     setMode('idle'); flash('צ׳ק-אין נשמר ✓'); onRefresh();
   }
-  // שולח SOS. אם point סופק — מיקום מדויק שסומן על המפה; אחרת — מיקום משוער (dead-reckoning).
+  // שולח SOS. אם point סופק — מיקום מדויק שנועץ על המפה; אחרת — מיקום משוער (dead-reckoning).
   async function doSos(point?: Point | null) {
-    const body = point ? { lat: point.lat, lon: point.lon } : {};
-    const res = await api(`/api/hikers/${hiker.id}/sos`, { method: 'POST', body: JSON.stringify(body) });
-    setSos(res); setMode('idle'); setSosPoint(null); onRefresh();
+    try {
+      const body = point ? { lat: point.lat, lon: point.lon } : {};
+      const res = await api(`/api/hikers/${hiker.id}/sos`, { method: 'POST', body: JSON.stringify(body) });
+      setSos(res); setMode('idle'); setSosPoint(null); onRefresh();
+    } catch (err) {
+      flash((err as Error).message); // למשל: אין מספיק מידע למיקום כשלא סומן פין ואין מסלול/צ׳ק-אין
+    }
   }
   async function saveRoute() {
     if (newTrack.length < 2) { flash('סמנו לפחות 2 נקודות'); return; }
@@ -200,7 +204,7 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
       {msg && <div className="bg-green-50 text-green-700 text-sm text-center py-1">{msg}</div>}
       {mode === 'checkin' && <div className="bg-lora/10 text-lora text-xs text-center py-1.5">לחצו על המפה כדי לעדכן את מיקומכם הנוכחי</div>}
       {mode === 'route' && <div className="bg-lora/10 text-lora text-xs text-center py-1.5">לחצו על המפה לסימון מסלול הטיול, ואז "שמור מסלול"</div>}
-      {mode === 'sos' && <div className="bg-red-50 text-red-700 text-xs text-center py-1.5 font-semibold">לחצו על המפה לסימון מיקום המצוקה המדויק — או שלחו מיד עם מיקום משוער</div>}
+      {mode === 'idle' && !sosPoint && !sos && <div className="bg-red-50 text-red-700 text-xs text-center py-1.5">💡 הקישו על המפה לסימון מקום, ואז "הזעק עזרה כאן"</div>}
 
       {/* גובה קבוע (ולא flex/min-h) — Leaflet חייב מיכל בגובה מוגדר בעת האתחול אחרת האריחים לא נטענים. */}
       <div className="h-[300px]">
@@ -208,8 +212,8 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
           ? <TrackPicker points={newTrack} onAdd={(p) => setNewTrack((prev) => [...prev, p])} />
           : <HikerMap
               track={hiker.track ?? []} current={current} devices={devices}
-              estimate={mode === 'sos' ? sosPoint : estimate}
-              onTap={mode === 'checkin' ? doCheckin : mode === 'sos' ? (la, lo) => setSosPoint({ lat: la, lon: lo }) : undefined} />}
+              estimate={sosPoint ?? estimate}
+              onTap={mode === 'checkin' ? doCheckin : mode === 'idle' ? (la, lo) => setSosPoint({ lat: la, lon: lo }) : undefined} />}
       </div>
 
       {/* תוצאת SOS */}
@@ -240,32 +244,31 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
             <button onClick={saveRoute} className="py-2 px-3 rounded-lg bg-lora text-white text-sm font-bold">שמור מסלול</button>
           </div>
         </div>
-      ) : mode === 'sos' ? (
-        <div className="p-3 space-y-2">
-          <div className="text-xs text-slate-500 text-center">{sosPoint ? 'מיקום סומן על המפה ✓' : 'טרם סומן מיקום — אפשר לשלוח עם מיקום משוער'}</div>
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => { setMode('idle'); setSosPoint(null); }} className="py-2.5 rounded-xl bg-slate-200 text-sm font-bold">ביטול</button>
-            <button onClick={() => doSos(null)} className="py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold">שלח (מיקום משוער)</button>
-          </div>
-          <button onClick={() => doSos(sosPoint)} disabled={!sosPoint}
-            className="w-full py-3 rounded-xl bg-emergency text-white font-extrabold disabled:opacity-40">
-            🆘 שלח מהמיקום המסומן
-          </button>
-        </div>
       ) : (
         <div className="p-3 space-y-2">
+          {/* כרטיס הזעקה מהמקום שנועץ על המפה — מופיע ברגע שמקישים על המפה */}
+          {mode === 'idle' && sosPoint && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-2 space-y-2">
+              <div className="text-xs text-red-700 font-semibold text-center">📍 סומן מקום על המפה</div>
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <button onClick={() => doSos(sosPoint)} className="py-3 rounded-xl bg-emergency text-white font-extrabold">🆘 הזעק עזרה כאן</button>
+                <button onClick={() => setSosPoint(null)} className="py-3 px-3 rounded-xl bg-slate-200 text-sm font-bold">נקה</button>
+              </div>
+            </div>
+          )}
           {/* "יציאה עכשיו" — למי שהגדיר מסלול מראש ויוצא רק עכשיו */}
           {hiker.track && hiker.status !== 'sos' && (
             <button onClick={startNow} className="w-full py-2 rounded-lg bg-green-600 text-white text-sm font-bold">🚩 יציאה לטיול עכשיו (איפוס שעת יציאה)</button>
           )}
           <div className="grid grid-cols-3 gap-2">
-            <button onClick={() => setMode(mode === 'checkin' ? 'idle' : 'checkin')}
+            <button onClick={() => { setSosPoint(null); setMode(mode === 'checkin' ? 'idle' : 'checkin'); }}
               className={`py-3 rounded-xl text-sm font-bold ${mode === 'checkin' ? 'bg-slate-300' : 'bg-lora text-white'}`}>
               {mode === 'checkin' ? 'ביטול' : '📍 צ׳ק-אין'}
             </button>
-            <button onClick={() => { setNewTrack([]); setStartTime(nowLocalInput()); setMode('route'); }} className="py-3 rounded-xl text-sm font-bold bg-slate-800 text-white">🗺️ מסלול</button>
-            <button onClick={() => { setSosPoint(null); setMode('sos'); }} className="py-3 rounded-xl font-extrabold bg-emergency text-white">🆘 SOS</button>
+            <button onClick={() => { setSosPoint(null); setNewTrack([]); setStartTime(nowLocalInput()); setMode('route'); }} className="py-3 rounded-xl text-sm font-bold bg-slate-800 text-white">🗺️ מסלול</button>
+            <button onClick={() => doSos(null)} className="py-3 rounded-xl font-extrabold bg-emergency text-white">🆘 SOS</button>
           </div>
+          <p className="text-[11px] text-slate-400 text-center leading-tight">הקישו על המפה לסימון מקום מדויק ואז "הזעק עזרה כאן", או "🆘 SOS" לשליחה עם מיקום משוער.</p>
         </div>
       )}
     </div>
