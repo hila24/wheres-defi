@@ -3,9 +3,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* בסיס: גופן מערכת נעים לעברית, רקע בהיר. */
+/* בסיס: Assistant (נטען ב-layout) עם נפילה לגופן מערכת, רקע בהיר. */
 body {
-  font-family: system-ui, 'Segoe UI', 'Arimo', 'Rubik', sans-serif;
+  font-family: var(--font-sans), system-ui, 'Segoe UI', 'Arimo', 'Rubik', sans-serif;
   background: #f8fafc;
   color: #0f172a;
 }

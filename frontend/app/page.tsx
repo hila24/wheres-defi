@@ -77,10 +77,14 @@ export default async function HomePage() {
       {/* דפי מידע (שיווק) — ניתנים לעריכה ע"י האדמין */}
       <section className="bg-white rounded-xl p-6 shadow-sm">
         <h2 className="text-xl font-bold mb-3">מידע נוסף</h2>
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <Link href="/marketing/join" className="block border rounded-lg p-4 hover:border-lora hover:shadow-sm transition">
             <div className="text-2xl mb-1">🤝</div><div className="font-semibold">קול קורא להצטרפות</div>
             <div className="text-xs text-slate-500">למה כדאי להצטרף למיזם</div>
+          </Link>
+          <Link href="/marketing/hiker" className="block border rounded-lg p-4 hover:border-lora hover:shadow-sm transition">
+            <div className="text-2xl mb-1">🥾</div><div className="font-semibold">יוצאים לטיול?</div>
+            <div className="text-xs text-slate-500">מסלול, צ׳ק-אין ו-SOS למטיילים</div>
           </Link>
           <Link href="/marketing/buy" className="block border rounded-lg p-4 hover:border-lora hover:shadow-sm transition">
             <div className="text-2xl mb-1">🛒</div><div className="font-semibold">רכישת LoRa</div>

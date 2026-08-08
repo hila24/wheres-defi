@@ -34,7 +34,9 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next-hiker/types/**/*.ts",
-    ".next-build-test/types/**/*.ts"
+    ".next-build-test/types/**/*.ts",
+    ".next-admin/types/**/*.ts",
+    ".next-volunteer/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

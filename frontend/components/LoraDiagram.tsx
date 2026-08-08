@@ -10,7 +10,8 @@ export default function LoraDiagram() {
       </defs>
 
       {/* ===== מסלול 1: LoRa + Meshtastic + GPS ===== */}
-      <text x="810" y="30" textAnchor="end" fontSize="16" fontWeight="bold" fill="#0ea5e9">
+      {/* ב-SVG עם direction:rtl (יורש מה-<html>) העוגן "start" הוא הקצה הימני — אחרת הטקסט נפרש ימינה ונחתך */}
+      <text x="810" y="30" textAnchor="start" fontSize="16" fontWeight="bold" fill="#0ea5e9" style={{ direction: 'rtl' }}>
         מסלול א׳ — LoRa / Meshtastic (ללא קליטה סלולרית)
       </text>
 
@@ -24,7 +25,7 @@ export default function LoraDiagram() {
       {arrowV(140, 120, 140, 250)}
 
       {/* ===== מסלול 2: SMS ===== */}
-      <text x="810" y="180" textAnchor="end" fontSize="16" fontWeight="bold" fill="#dc2626">
+      <text x="810" y="180" textAnchor="start" fontSize="16" fontWeight="bold" fill="#dc2626" style={{ direction: 'rtl' }}>
         מסלול ב׳ — SMS (כשיש קליטה סלולרית)
       </text>
       {box(600, 200, 'טלפון של עובר אורח', 'שולח מיקום + טלפון', '#fee2e2')}

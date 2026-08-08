@@ -14,6 +14,11 @@ const config: Config = {
         emergency: '#dc2626',
         lora: '#0ea5e9',
       },
+      fontFamily: {
+        // הגופנים נטענים ב-layout.tsx ומוזרקים כמשתני CSS.
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+      },
     },
   },
   plugins: [],
