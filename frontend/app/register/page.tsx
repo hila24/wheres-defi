@@ -1,5 +1,6 @@
 'use client'; // דף אינטראקטיבי עם state וטופס — חייב לרוץ בצד הלקוח.
 import { useState } from 'react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import type { Point } from '@/components/TrackPicker';
@@ -10,11 +11,33 @@ const TrackPicker = dynamic(() => import('@/components/TrackPicker'), {
   loading: () => <div className="h-full grid place-items-center text-slate-400">טוען מפה…</div>,
 });
 
-// שלוש הקטגוריות הזכאיות (תואם לאכיפה בשרת וב-DB).
+// שלוש הקטגוריות הזכאיות (תואם לאכיפה בשרת וב-DB) — מוצגות ככרטיסי בחירה, לא כרשימה נפתחת.
 const CATEGORIES = [
-  { value: 'defib_with_lora', label: 'בעל דפיברילטור נייד + מכשיר LoRa' },
-  { value: 'defib_no_lora', label: 'בעל דפיברילטור נייד (ללא LoRa)' },
-  { value: 'lora_only', label: 'מתנדב עם LoRa בלבד (מגביר רשת)' },
+  {
+    value: 'defib_with_lora',
+    emoji: '❤️‍🔥',
+    label: 'דפיברילטור + מכשיר LoRa',
+    sub: 'הצירוף המלא — המערכת רואה אותך בזמן אמת גם באזורים בלי קליטה.',
+  },
+  {
+    value: 'defib_no_lora',
+    emoji: '❤️',
+    label: 'דפיברילטור נייד בלבד',
+    sub: 'ההתראה תגיע בסלולר, והמיקום יוערך לפי המסלול שסימנת.',
+  },
+  {
+    value: 'lora_only',
+    emoji: '📡',
+    label: 'מכשיר LoRa בלבד',
+    sub: 'אין לך דפיברילטור? המכשיר שלך יהיה ממסר שמעביר קריאות של אחרים.',
+  },
+];
+
+// אפשרויות הרדיוס — במקום לחשוף למשתמש "3000" כמספר גולמי.
+const RADIUS_OPTIONS = [
+  { m: 1000, label: '1 ק״מ', sub: 'השכונה' },
+  { m: 3000, label: '3 ק״מ', sub: 'מומלץ' },
+  { m: 5000, label: '5 ק״מ', sub: 'אזור רחב' },
 ];
 
 export default function RegisterPage() {
@@ -22,16 +45,26 @@ export default function RegisterPage() {
   const [track, setTrack] = useState<Point[]>([]);      // המסלול המתוכנן (לוחצים על המפה)
   const [trackSpeed, setTrackSpeed] = useState(15);      // מהירות משוערת בקמ"ש (ל-dead-reckoning)
   const [alertRadius, setAlertRadius] = useState(3000);  // רדיוס אישי: מאיזה מרחק לקבל קריאות מצוקה (מטרים)
-  const [status, setStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+  const [customRadius, setCustomRadius] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState<string | null>(null); // שם הנרשם — מציג מסך אישור במקום הטופס
 
   // האם הקטגוריה הנוכחית דורשת מזהה LoRa?
   const needsLora = form.category === 'defib_with_lora' || form.category === 'lora_only';
   // בעלי דפיברילטור יכולים להגדיר מסלול מתוכנן (המפתח להערכת מיקום כשאין GPS/שידור).
   const canTrack = form.category === 'defib_with_lora' || form.category === 'defib_no_lora';
 
+  function reset() {
+    setForm({ firstName: '', lastName: '', phone: '', category: 'defib_with_lora', loraId: '' });
+    setTrack([]);
+    setAlertRadius(3000);
+    setCustomRadius(false);
+    setDone(null);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setStatus(null);
+    setError('');
     try {
       // שולחים גם את המסלול והמהירות; נקודת ההתחלה (track[0]) תשמש כמיקום המכשיר.
       const payload = {
@@ -42,105 +75,271 @@ export default function RegisterPage() {
         alertRadiusM: canTrack && alertRadius > 0 ? alertRadius : undefined,
       };
       await api('/api/register', { method: 'POST', body: JSON.stringify(payload) });
-      setStatus({ type: 'ok', msg: 'נרשמת בהצלחה! תודה שהצטרפת לרשת מצילת החיים 💙' });
-      setForm({ firstName: '', lastName: '', phone: '', category: 'defib_with_lora', loraId: '' });
-      setTrack([]);
-      setAlertRadius(3000);
+      setDone(form.firstName);
     } catch (err) {
-      setStatus({ type: 'err', msg: (err as Error).message });
+      setError((err as Error).message);
     }
   }
 
+  if (done) return <Success name={done} onAgain={reset} />;
+
   return (
-    <div className="max-w-lg mx-auto bg-white rounded-xl p-6 shadow-sm">
-      <h1 className="text-2xl font-bold mb-1">רישום למיזם</h1>
-      <p className="text-slate-600 text-sm mb-4">ללא סיסמה — רק פרטי קשר בסיסיים. שדות עם * הם חובה.</p>
-
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="שם פרטי *">
-          <input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={input} />
-        </Field>
-        <Field label="שם משפחה">
-          <input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className={input} />
-        </Field>
-        <Field label="מספר נייד *">
-          <input required type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={input} placeholder="050-0000000" />
-        </Field>
-        <Field label="סוג ההצטרפות">
-          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={input}>
-            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </select>
-        </Field>
-        {/* שדה LoRa ID מופיע רק כשהקטגוריה דורשת אותו */}
-        {needsLora && (
-          <Field label="מזהה LoRa (DevEUI) *">
-            <input required value={form.loraId} onChange={(e) => setForm({ ...form, loraId: e.target.value })} className={input} placeholder="DEV-1234" />
-          </Field>
-        )}
-
-        {/* רדיוס אישי — מאיזה מרחק המתנדב מוכן לקבל קריאות מצוקה */}
-        {canTrack && (
-          <Field label="רדיוס לקבלת קריאות (מטרים)">
-            <input
-              type="number" min={100} step={100} value={alertRadius}
-              onChange={(e) => setAlertRadius(Number(e.target.value))}
-              className={input}
-            />
-            <span className="block text-xs text-slate-500 mt-1">
-              תקבלו התראה רק על מצוקה בתוך המרחק הזה מכם (ובתוך הרדיוס הכללי שהמוקד מגדיר).
-            </span>
-          </Field>
-        )}
-
-        {/* מסלול מתוכנן (אופציונלי) — הבסיס להערכת מיקום כשאין GPS/שידור */}
-        {canTrack && (
-          <div className="border border-slate-200 rounded-lg p-3 bg-slate-50 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-700">מסלול מתוכנן (אופציונלי)</span>
-              {track.length > 0 && (
-                <button type="button" onClick={() => setTrack([])} className="text-xs text-red-600">נקה מסלול</button>
-              )}
-            </div>
-            <p className="text-xs text-slate-500">
-              לחצו על המפה כדי לסמן את מסלול הרכיבה/הטיול המתוכנן. הנקודה הראשונה = מיקום ההתחלה שלכם.
-              כך, גם אם ה-GPS או השידור לא יהיו זמינים, המערכת תעריך את מיקומכם לאורך המסלול לפי הזמן שחלף.
-            </p>
-            <div className="h-56 rounded-lg overflow-hidden">
-              <TrackPicker points={track} onAdd={(p) => setTrack((prev) => [...prev, p])} />
-            </div>
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>{track.length === 0 ? 'טרם סומן מסלול' : `${track.length} נקודות סומנו`}</span>
-              {track.length >= 2 && (
-                <label className="flex items-center gap-1">
-                  מהירות משוערת (קמ"ש):
-                  <input type="number" value={trackSpeed} onChange={(e) => setTrackSpeed(Number(e.target.value))} className="w-16 border rounded px-2 py-0.5" />
-                </label>
-              )}
-            </div>
+    <div className="grid lg:grid-cols-3 gap-6 items-start">
+      {/* ===== הטופס ===== */}
+      <section className="lg:col-span-2 bg-white rounded-2xl shadow-sm overflow-hidden">
+        <header className="relative overflow-hidden bg-gradient-to-br from-rose-600 via-red-500 to-orange-500 text-white p-7 md:p-10">
+          <div className="absolute inset-0 opacity-20"><Dots /></div>
+          <div className="relative">
+            <span className="inline-block bg-white/20 backdrop-blur text-xs font-bold px-3 py-1 rounded-full mb-3">הצטרפות למיזם</span>
+            <h1 className="font-display text-3xl md:text-4xl leading-tight">נרשמים פעם אחת. אחר כך רק צריך להיות שם.</h1>
+            <p className="mt-3 text-white/90">בלי סיסמה ובלי אפליקציה להתקין — שם, טלפון, וזה הכל.</p>
           </div>
-        )}
+        </header>
 
-        <button type="submit" className="w-full bg-emergency text-white py-2.5 rounded-lg font-semibold hover:opacity-90">
-          הרשמה
-        </button>
-      </form>
+        <form onSubmit={submit} className="p-6 md:p-10 space-y-10">
+          {/* ---------- 1 ---------- */}
+          <Step n="1" title="מי אתם" sub="כדי שנדע למי לצלצל כשקורה אירוע קרוב אליכם.">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Field label="שם פרטי" required>
+                <input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={input} />
+              </Field>
+              <Field label="שם משפחה">
+                <input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className={input} />
+              </Field>
+            </div>
+            <Field label="מספר נייד" required hint="אליו תישלח ההתראה. לא מוצג לשאר המתנדבים.">
+              <input required type="tel" dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className={`${input} text-right`} placeholder="050-0000000" />
+            </Field>
+          </Step>
 
-      {status && (
-        <div className={`mt-4 p-3 rounded-lg text-sm ${status.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-          {status.msg}
+          {/* ---------- 2 ---------- */}
+          <Step n="2" title="מה אתם מביאים לרשת" sub="אפשר להצטרף גם בלי דפיברילטור — מכשיר LoRa לבד כבר מרחיב את הכיסוי.">
+            <div className="space-y-3">
+              {CATEGORIES.map((c) => {
+                const active = form.category === c.value;
+                return (
+                  <label key={c.value}
+                    className={`flex gap-4 items-start border rounded-xl p-4 cursor-pointer transition
+                      ${active ? 'border-emergency bg-rose-50 ring-1 ring-emergency' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}>
+                    <input type="radio" name="category" value={c.value} checked={active}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })} className="mt-1 accent-emergency w-4 h-4" />
+                    <span className="text-2xl leading-none">{c.emoji}</span>
+                    <span className="flex-1">
+                      <span className="block font-bold text-slate-900">{c.label}</span>
+                      <span className="block text-sm text-slate-500 mt-0.5 leading-relaxed">{c.sub}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+
+            {/* שדה LoRa ID מופיע רק כשהקטגוריה דורשת אותו */}
+            {needsLora && (
+              <Field label="מזהה LoRa (DevEUI)" required hint="מודפס על גב המכשיר, או מופיע באפליקציית Meshtastic תחת Node Info.">
+                <input required dir="ltr" value={form.loraId} onChange={(e) => setForm({ ...form, loraId: e.target.value })}
+                  className={`${input} text-right`} placeholder="DEV-1234" />
+              </Field>
+            )}
+          </Step>
+
+          {/* ---------- 3 ---------- */}
+          {canTrack && (
+            <Step n="3" title="מאיזה מרחק לקרוא לכם" sub="נעדיף לא להעיר אתכם לאירוע שלא תגיעו אליו בזמן.">
+              <div className="flex flex-wrap gap-2">
+                {RADIUS_OPTIONS.map((r) => {
+                  const active = !customRadius && alertRadius === r.m;
+                  return (
+                    <button key={r.m} type="button"
+                      onClick={() => { setAlertRadius(r.m); setCustomRadius(false); }}
+                      className={`px-5 py-3 rounded-xl border text-right transition
+                        ${active ? 'border-emergency bg-rose-50 ring-1 ring-emergency' : 'border-slate-200 hover:bg-slate-50'}`}>
+                      <span className="block font-bold">{r.label}</span>
+                      <span className="block text-xs text-slate-500">{r.sub}</span>
+                    </button>
+                  );
+                })}
+                <button type="button" onClick={() => setCustomRadius(true)}
+                  className={`px-5 py-3 rounded-xl border transition
+                    ${customRadius ? 'border-emergency bg-rose-50 ring-1 ring-emergency' : 'border-slate-200 hover:bg-slate-50'}`}>
+                  <span className="block font-bold">מרחק אחר</span>
+                  <span className="block text-xs text-slate-500">לפי בחירה</span>
+                </button>
+              </div>
+
+              {customRadius && (
+                <div className="flex items-center gap-2 mt-3">
+                  <input type="number" min={100} step={100} value={alertRadius} autoFocus
+                    onChange={(e) => setAlertRadius(Number(e.target.value))} className={`${input} max-w-[10rem]`} />
+                  <span className="text-slate-500 text-sm">מטרים</span>
+                </div>
+              )}
+
+              <p className="text-xs text-slate-500 mt-3">אפשר לשנות בכל שלב. המוקד מגדיר גם רדיוס כללי משלו לכל אירוע.</p>
+
+              {/* מסלול מתוכנן (אופציונלי) — הבסיס להערכת מיקום כשאין GPS/שידור */}
+              <div className="mt-7 border border-slate-200 rounded-xl overflow-hidden">
+                <div className="flex items-center justify-between gap-3 px-5 py-4 bg-slate-50 border-b border-slate-200">
+                  <div>
+                    <div className="font-bold text-slate-900">
+                      המסלול הקבוע שלכם
+                      <span className="ms-2 text-[11px] font-semibold bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full align-middle">אופציונלי</span>
+                    </div>
+                    <p className="text-sm text-slate-500 mt-1 max-w-xl leading-relaxed">
+                      סמנו על המפה את מסלול הרכיבה או ההליכה הקבוע. הנקודה הראשונה היא נקודת הפתיחה — וכך,
+                      גם אם ה-GPS או השידור לא זמינים, המערכת מעריכה איפה אתם לפי הזמן שחלף.
+                    </p>
+                  </div>
+                  {track.length > 0 && (
+                    <button type="button" onClick={() => setTrack([])}
+                      className="shrink-0 text-sm text-emergency hover:underline whitespace-nowrap">נקה מסלול</button>
+                  )}
+                </div>
+                <div className="h-72">
+                  <TrackPicker points={track} onAdd={(p) => setTrack((prev) => [...prev, p])} />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm border-t border-slate-200">
+                  <span className={track.length ? 'text-slate-700 font-medium' : 'text-slate-400'}>
+                    {track.length === 0 ? 'טרם סומן מסלול — לחצו על המפה' : `${track.length} נקודות סומנו`}
+                  </span>
+                  {track.length >= 2 && (
+                    <label className="flex items-center gap-2 text-slate-500">
+                      קצב משוער
+                      <input type="number" value={trackSpeed} onChange={(e) => setTrackSpeed(Number(e.target.value))}
+                        className="w-16 border border-slate-300 rounded-lg px-2 py-1 text-center" />
+                      קמ״ש
+                    </label>
+                  )}
+                </div>
+              </div>
+            </Step>
+          )}
+
+          {/* ---------- שליחה ---------- */}
+          <div className="pt-2 border-t border-slate-100">
+            {error && (
+              <p className="mb-4 flex items-start gap-2 bg-rose-50 text-rose-700 text-sm rounded-lg p-3">
+                <span aria-hidden>⚠️</span>{error}
+              </p>
+            )}
+            <button type="submit"
+              className="w-full bg-emergency text-white py-4 rounded-xl font-bold text-lg hover:opacity-90 transition shadow-sm">
+              סיימתי — צרפו אותי לרשת
+            </button>
+            <p className="text-center text-xs text-slate-400 mt-3">
+              בלי סיסמה · אפשר להסיר את עצמכם בכל רגע · הטלפון לא נחשף לשאר המתנדבים
+            </p>
+          </div>
+        </form>
+      </section>
+
+      {/* ===== צד — מה קורה אחרי, ולמה זה חשוב ===== */}
+      <aside className="space-y-4 lg:sticky lg:top-6">
+        <div className="bg-white rounded-2xl shadow-sm p-6">
+          <h2 className="font-display text-xl mb-4">מה קורה אחרי ההרשמה</h2>
+          <ol className="space-y-4">
+            {[
+              ['נכנסים למפה', 'המכשיר שלכם מופיע במפת המוקד ומשתתף בחיפוש המתנדב הקרוב.'],
+              ['מקבלים קריאה', 'כשיש אירוע ברדיוס שבחרתם — הטלפון מצלצל בקול, גם במצב שקט.'],
+              ['בוחרים אם לצאת', 'לוחצים "אני בדרך" ומקבלים ניווט, או "לא זמין" והמערכת עוברת לבא בתור.'],
+            ].map(([t, s], i) => (
+              <li key={t} className="flex gap-3">
+                <span className="shrink-0 w-7 h-7 rounded-full bg-rose-100 text-emergency font-bold text-sm grid place-items-center">{i + 1}</span>
+                <span>
+                  <span className="block font-semibold text-slate-800">{t}</span>
+                  <span className="block text-sm text-slate-500 leading-relaxed mt-0.5">{s}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
-      )}
+
+        <div className="bg-slate-900 text-white rounded-2xl p-6">
+          <p className="font-display text-lg leading-snug">כל דקה בלי דפיברילציה מורידה את סיכויי ההישרדות ב-7%–10%.</p>
+          <p className="text-slate-300 text-sm mt-3">
+            אתם לא צריכים להיות פרמדיקים — רק להיות קרובים.
+          </p>
+          <Link href="/marketing/join" className="inline-block mt-4 text-sm font-semibold text-rose-300 hover:text-white">
+            למה הקמנו את הרשת →
+          </Link>
+        </div>
+      </aside>
     </div>
   );
 }
 
-const input = 'w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-lora';
+// ---------- מסך אישור (מחליף את הטופס) ----------
+function Success({ name, onAgain }: { name: string; onAgain: () => void }) {
+  return (
+    <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-gradient-to-br from-emerald-600 via-green-500 to-teal-500 text-white p-8 md:p-10 text-center">
+        <div className="w-16 h-16 mx-auto rounded-full bg-white/20 grid place-items-center text-3xl mb-4">✓</div>
+        <h1 className="font-display text-3xl md:text-4xl">{name ? `${name}, אתם בפנים.` : 'אתם בפנים.'}</h1>
+        <p className="mt-3 text-white/90">המכשיר שלכם נוסף לרשת ומשתתף מעכשיו בחיפוש המתנדב הקרוב.</p>
+      </div>
+      <div className="p-7 md:p-9">
+        <h2 className="font-bold text-slate-900 mb-3">מה כדאי לעשות עכשיו</h2>
+        <ul className="space-y-2 text-slate-600">
+          <li>· ודאו שהצלצול בטלפון פעיל — ההתראה מתגברת על מצב שקט.</li>
+          <li>· ודאו שמכשיר ה-LoRa דלוק ומשדר (נורית ירוקה מהבהבת).</li>
+          <li>· בקרו במפת המצוקה כדי לראות איך נראית קריאה אמיתית.</li>
+        </ul>
+        <div className="flex flex-wrap gap-3 mt-7">
+          <Link href="/distress" className="bg-emergency text-white px-5 py-3 rounded-xl font-semibold hover:opacity-90">
+            למפת המצוקה →
+          </Link>
+          <button onClick={onAgain} className="border border-slate-300 text-slate-600 px-5 py-3 rounded-xl hover:bg-slate-50">
+            לרשום עוד מישהו
+          </button>
+          <Link href="/" className="border border-slate-300 text-slate-600 px-5 py-3 rounded-xl hover:bg-slate-50">
+            דף הבית
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+const input = 'w-full border border-slate-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-lora focus:border-lora transition';
+
+// שלב ממוספר — מחלק את הטופס לשלושה חלקים במקום רשימה שטוחה של שדות.
+function Step({ n, title, sub, children }: { n: string; title: string; sub: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="space-y-4">
+      <legend className="w-full mb-1">
+        <span className="flex items-center gap-3">
+          <span className="w-8 h-8 shrink-0 rounded-full bg-slate-900 text-white font-bold text-sm grid place-items-center">{n}</span>
+          <span className="font-display text-2xl text-slate-900">{title}</span>
+        </span>
+        <span className="block text-sm text-slate-500 mt-2 ms-11">{sub}</span>
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function Field({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-sm font-medium text-slate-700 mb-1">{label}</span>
+      <span className="block text-sm font-semibold text-slate-700 mb-1.5">
+        {label}{required && <span className="text-emergency"> *</span>}
+      </span>
       {children}
+      {hint && <span className="block text-xs text-slate-400 mt-1.5">{hint}</span>}
     </label>
+  );
+}
+
+// רקע נקודות עדין לכותרת
+function Dots() {
+  return (
+    <svg width="100%" height="100%" aria-hidden>
+      <defs>
+        <pattern id="reg-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="2" fill="#fff" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#reg-dots)" />
+    </svg>
   );
 }

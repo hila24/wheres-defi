@@ -106,22 +106,37 @@ function RegisterForm({ onRegistered }: { onRegistered: (id: number) => void }) 
   }
 
   return (
-    <form onSubmit={submit} className="p-4 space-y-3">
-      <input required placeholder="שם פרטי *" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={inp} />
-      <input required type="tel" placeholder="מספר נייד *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inp} />
-      <input placeholder="מזהה LoRa (אם יש)" value={form.loraId} onChange={(e) => setForm({ ...form, loraId: e.target.value })} className={inp} />
+    <form onSubmit={submit} className="p-4 space-y-4">
+      <div>
+        <h2 className="font-display text-xl leading-snug">לפני שיוצאים לדרך</h2>
+        <p className="text-xs text-slate-500 mt-1 leading-relaxed">שני פרטים ומסלול על המפה — כדי שנדע איפה לחפש אתכם אם יידרש.</p>
+      </div>
 
-      <div className="border border-slate-200 rounded-lg p-2 bg-slate-50 space-y-1">
+      <Labeled label="שם פרטי" required>
+        <input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={inp} />
+      </Labeled>
+      <Labeled label="מספר נייד" required hint="אליו נחזור אם תישלח מכם קריאת SOS.">
+        <input required type="tel" dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          className={`${inp} text-right`} placeholder="050-0000000" />
+      </Labeled>
+      <Labeled label="מזהה LoRa" hint="אופציונלי. יש לכם מכשיר? כך נאתר אתכם גם באזורים בלי קליטה.">
+        <input dir="ltr" value={form.loraId} onChange={(e) => setForm({ ...form, loraId: e.target.value })}
+          className={`${inp} text-right`} placeholder="DEV-1234" />
+      </Labeled>
+
+      <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">מסלול הטיול המתוכנן</span>
-          {track.length > 0 && <button type="button" onClick={() => setTrack([])} className="text-xs text-red-600">נקה</button>}
+          <span className="text-sm font-bold text-slate-800">מסלול הטיול המתוכנן</span>
+          {track.length > 0 && <button type="button" onClick={() => setTrack([])} className="text-xs text-emergency hover:underline">נקה</button>}
         </div>
-        <p className="text-xs text-slate-500">לחצו על המפה לסימון מסלול הטיול (יכול להיות רב-יומי). כך תוכלו להיות מאותרים גם בלי GPS.</p>
+        <p className="text-xs text-slate-500 leading-relaxed">סמנו על המפה את המסלול (אפשר רב-יומי). זה מה שמאפשר לאתר אתכם גם כשאין GPS.</p>
         <div className="h-48 rounded-lg overflow-hidden">
           <TrackPicker points={track} onAdd={(p) => setTrack((prev) => [...prev, p])} />
         </div>
         <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>{track.length} נקודות</span>
+          <span className={track.length ? 'text-slate-700 font-medium' : 'text-slate-400'}>
+            {track.length === 0 ? 'טרם סומן מסלול — לחצו על המפה' : `${track.length} נקודות סומנו`}
+          </span>
           {track.length >= 2 && (
             <label className="flex items-center gap-1">מהירות (קמ"ש):
               <input type="number" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="w-14 border rounded px-1 py-0.5" />
@@ -272,6 +287,20 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
         </div>
       )}
     </div>
+  );
+}
+
+
+// תווית שדה קומפקטית — עדיפה על placeholder בלבד, שנעלם ברגע שמתחילים להקליד.
+function Labeled({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-bold text-slate-700 mb-1">
+        {label}{required && <span className="text-emergency"> *</span>}
+      </span>
+      {children}
+      {hint && <span className="block text-[11px] text-slate-400 mt-1 leading-relaxed">{hint}</span>}
+    </label>
   );
 }
 

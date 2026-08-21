@@ -189,15 +189,24 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
           {showReg ? '− סגור' : '➕ הרשמה כמתנדב חדש'}
         </button>
         {showReg && (
-          <form onSubmit={register} className="mt-2 space-y-2">
-            <input required placeholder="שם פרטי *" value={reg.firstName} onChange={(e) => setReg({ ...reg, firstName: e.target.value })} className="w-full border rounded px-2 py-1 text-sm" />
-            <input required type="tel" placeholder="נייד *" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} className="w-full border rounded px-2 py-1 text-sm" />
-            <input required placeholder="מזהה LoRa *" value={reg.loraId} onChange={(e) => setReg({ ...reg, loraId: e.target.value })} className="w-full border rounded px-2 py-1 text-sm" />
-            <label className="block text-xs text-slate-600">
-              רדיוס לקבלת קריאות (מ׳)
-              <input type="number" min={100} step={100} value={regRadius} onChange={(e) => setRegRadius(Number(e.target.value))} className="w-full border rounded px-2 py-1 text-sm mt-0.5" />
-            </label>
-            <button type="submit" className="w-full bg-lora text-white py-1.5 rounded text-sm font-semibold">הרשמה</button>
+          <form onSubmit={register} className="mt-3 space-y-3">
+            <RegField label="שם פרטי" required>
+              <input required value={reg.firstName} onChange={(e) => setReg({ ...reg, firstName: e.target.value })} className={regInput} />
+            </RegField>
+            <RegField label="מספר נייד" required>
+              <input required type="tel" dir="ltr" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })}
+                className={`${regInput} text-right`} placeholder="050-0000000" />
+            </RegField>
+            <RegField label="מזהה LoRa" required hint="מודפס על גב המכשיר.">
+              <input required dir="ltr" value={reg.loraId} onChange={(e) => setReg({ ...reg, loraId: e.target.value })}
+                className={`${regInput} text-right`} placeholder="DEV-1234" />
+            </RegField>
+            <RegField label="מאיזה מרחק לקרוא לך" hint="במטרים. 3000 = כ-3 ק״מ סביבך.">
+              <input type="number" min={100} step={100} value={regRadius} onChange={(e) => setRegRadius(Number(e.target.value))} className={regInput} />
+            </RegField>
+            <button type="submit" className="w-full bg-lora text-white py-2 rounded-lg text-sm font-bold hover:opacity-90">
+              צרפו אותי לרשת
+            </button>
           </form>
         )}
         {regMsg && <p className="text-xs text-slate-600 mt-1">{regMsg}</p>}
@@ -327,5 +336,20 @@ function ArrivedScreen({ onReset }: any) {
       <p className="text-slate-500 text-sm">התחל בהחייאה ובהפעלת הדפיברילטור. המוקד עודכן שהגעת.</p>
       <button onClick={onReset} className="mt-4 bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold">חזרה למסך הראשי</button>
     </div>
+  );
+}
+
+// תווית שדה קומפקטית לטופס ההרשמה שבאפליקציה (עדיף על placeholder בלבד).
+const regInput = 'w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-lora';
+
+function RegField({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-bold text-slate-700 mb-1">
+        {label}{required && <span className="text-emergency"> *</span>}
+      </span>
+      {children}
+      {hint && <span className="block text-[11px] text-slate-400 mt-1">{hint}</span>}
+    </label>
   );
 }
