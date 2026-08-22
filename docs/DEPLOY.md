@@ -167,3 +167,21 @@ Render יעשה redeploy אוטומטי. בלי זה — הדפדפן יחסום
 
 ## עדכון כתובות
 לאחר הפריסה, עדכנו את כתובת הענן ב-[`README.md`](../README.md) (סעיף "כתובת בענן") וב-[`docs/slide.md`](slide.md) (דף 1).
+
+---
+
+## עדכון תוכן דפי השיווק בענן (בלי לאפס נתונים)
+
+`npm run seed` מריץ `TRUNCATE` על Postgres — **אסור** להריץ אותו מול הענן אחרי שיש שם נרשמים.
+לעדכון התוכן בלבד:
+
+```bash
+cd backend
+MONGO_URI='<atlas-uri>' MONGO_DB=wheresdefi npm run marketing
+```
+
+הסקריפט נוגע באוסף `marketing_pages` בלבד. מקור התוכן: `src/data/marketingPages.ts`.
+
+> **⚠️ קלאסטר Atlas חינמי מושהה אחרי 30 יום חוסר פעילות** — ואז ה-DNS שלו מפסיק להיפתר
+> והבקאנד מקבל `querySrv ENOTFOUND`. הפעלה: Atlas → Project → Cluster0 → **Resume**.
+> כדי למנוע: הריצו `bash warm-up.sh` פעם בשבוע — כל פנייה מאפסת את שעון חוסר-הפעילות.
