@@ -15,6 +15,28 @@ export async function connectMongo(): Promise<Db> {
   return db;
 }
 
+// האם החיבור קיים? מאפשר לשרת להמשיך לעבוד גם כש-Mongo לא זמין,
+// ולנתיבים שתלויים בו להחזיר 503 מסודר במקום להפיל את הבקשה.
+export function mongoReady(): boolean {
+  return db !== null;
+}
+
+// מנסה להתחבר שוב ברקע כל 30 שניות, עד שמצליח.
+// כך שחזור של הקלאסטר לא דורש הפעלה מחדש של השרת.
+export function retryMongoInBackground(): void {
+  const timer = setInterval(async () => {
+    if (db) return clearInterval(timer);
+    try {
+      await connectMongo();
+      console.log('✅ MongoDB התחבר (ניסיון חוזר ברקע)');
+      clearInterval(timer);
+    } catch {
+      /* עוד לא זמין — ננסה שוב בעוד 30 שניות */
+    }
+  }, 30_000);
+  timer.unref();
+}
+
 // גישה נוחה לאוספים (collections) לאחר שהחיבור הוקם.
 // אם נקרא לפני connectMongo — נזרוק שגיאה ברורה במקום להיכשל בשקט.
 export function getDb(): Db {

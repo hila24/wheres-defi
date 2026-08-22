@@ -5,9 +5,10 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { createServer } from 'http';
 import { config } from './config.js';
-import { connectMongo } from './db/mongo.js';
+import { connectMongo, retryMongoInBackground } from './db/mongo.js';
 import { initRealtime } from './realtime.js';
 import { startChirpScheduler } from './services/chirpScheduler.js';
+import { requireMongo } from './middleware/requireMongo.js';
 import { authRouter } from './routes/auth.js';
 import { registerRouter } from './routes/register.js';
 import { devicesRouter } from './routes/devices.js';
@@ -18,7 +19,16 @@ import { simulatorRouter } from './routes/simulator.js';
 
 async function main() {
   // מתחברים ל-MongoDB לפני שמתחילים להאזין (כדי שהנתיבים יקבלו חיבור מוכן).
-  await connectMongo();
+  // Mongo לא חוסם את עליית השרת. אם הקלאסטר לא זמין (מושהה/נמחק/DNS),
+  // כל מה שמבוסס Postgres — מפה, מתנדבים, הרשמה — חייב להמשיך לעבוד.
+  // בלי ה-try הזה, כשל אחד ב-Mongo מפיל את כל ה-API.
+  try {
+    await connectMongo();
+  } catch (err) {
+    console.error('⚠️  MongoDB לא זמין:', (err as Error).message);
+    console.error('   השרת עולה בלעדיו. נתיבי incidents/marketing/simulator יחזירו 503.');
+    retryMongoInBackground();
+  }
 
   const app = express();
 
@@ -34,10 +44,11 @@ async function main() {
   app.use('/api/auth', authRouter);
   app.use('/api/register', registerRouter);
   app.use('/api/devices', devicesRouter);
-  app.use('/api/incidents', incidentsRouter);
+  app.use('/api/incidents', requireMongo, incidentsRouter);
+  app.use('/api/hikers/:id/sos', requireMongo);
   app.use('/api/hikers', hikersRouter);
-  app.use('/api/marketing', marketingRouter);
-  app.use('/api/simulator', simulatorRouter);
+  app.use('/api/marketing', requireMongo, marketingRouter);
+  app.use('/api/simulator', requireMongo, simulatorRouter);
 
   // Middleware לטיפול בשגיאות: תופס חריגות שנזרקו ב-handlers ומחזיר JSON במקום להפיל את הבקשה.
   // 4 הפרמטרים (כולל err) הם מה שמסמן ל-Express שזה handler לשגיאות.
