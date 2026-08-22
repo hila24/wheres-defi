@@ -1,0 +1,652 @@
+<title>מפת הקוד של איפה דפי</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  /* ===== טוקנים =====
+     פלטה בהירה בלבד, באותם צבעים של המצגת והאפליקציה: כחול עמוק ראשי, בלי אדום.
+     הבחירה מכוונת — לכן אין כאן בלוקי dark-mode, וכל צבע נצבע במפורש. */
+  :root {
+    direction: rtl;
+
+    --ground:    #EEF2F8;  /* רקע הדף — אפור בהטיה כחלחלה, לא אפור ניטרלי */
+    --surface:   #FFFFFF;
+    --sunken:    #E3E9F2;  /* בלוקי קוד ומשטחים שקועים */
+    --line:      #D3DCE9;
+    --ink:       #0F172A;
+    --body:      #45536A;
+    --muted:     #6C7B93;
+
+    --primary:   #1D4ED8;  /* כחול עמוק — צבע המערכת */
+    --teal:      #0E7490;  /* backend */
+    --emerald:   #047857;  /* מסדי נתונים */
+    --amber:     #B45309;  /* frontend */
+    --violet:    #7C3AED;  /* זמן אמת */
+
+    --display: 'Secular One', 'Arial Hebrew', sans-serif;
+    --sans:    'Assistant', 'Arial Hebrew', system-ui, sans-serif;
+    --mono:    'IBM Plex Mono', ui-monospace, monospace;
+
+    --wrap: 1040px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--body);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.75;
+  }
+
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 20px; }
+
+  /* ===== כותרת הדף ===== */
+  header.top {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 52px 0 40px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--primary);
+    margin: 0 0 14px;
+  }
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(30px, 5vw, 46px);
+    line-height: 1.15;
+    color: var(--ink);
+    margin: 0 0 14px;
+    text-wrap: balance;
+  }
+  .lede { font-size: 19px; max-width: 62ch; margin: 0; }
+
+  .facts {
+    display: flex; flex-wrap: wrap; gap: 10px 28px;
+    margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 13px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .facts b { color: var(--ink); font-weight: 500; }
+
+  /* ===== ניווט דביק ===== */
+  nav.jump {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.jump .wrap { display: flex; gap: 6px; overflow-x: auto; padding: 8px 20px; }
+  nav.jump a {
+    flex: none; text-decoration: none; color: var(--body);
+    font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 7px;
+    white-space: nowrap;
+  }
+  nav.jump a:hover, nav.jump a:focus-visible { background: var(--sunken); color: var(--ink); }
+
+  /* ===== מקטעים ===== */
+  section { padding: 54px 0 0; }
+  section > .wrap > h2 {
+    font-family: var(--display);
+    font-size: clamp(23px, 3.4vw, 31px);
+    color: var(--ink); margin: 0 0 6px; line-height: 1.25;
+  }
+  .sub { margin: 0 0 26px; color: var(--muted); max-width: 68ch; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 28px;
+  }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .cols  { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+  h3 { font-family: var(--sans); font-weight: 700; font-size: 17px; color: var(--ink); margin: 0 0 8px; }
+  h3 .tag {
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: 20px; vertical-align: middle;
+    margin-inline-start: 8px; background: var(--sunken); color: var(--muted);
+  }
+  p { margin: 0 0 12px; }
+  p:last-child { margin-bottom: 0; }
+
+  code, .path {
+    font-family: var(--mono); font-size: .875em;
+    background: var(--sunken); color: var(--ink);
+    padding: 2px 6px; border-radius: 5px;
+    direction: ltr; unicode-bidi: embed; display: inline-block;
+  }
+
+  /* ===== טבלאות ===== */
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: right; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--muted); font-weight: 500;
+    background: var(--sunken); white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: 0; }
+  td.p { white-space: nowrap; }
+  .verb {
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    padding: 2px 7px; border-radius: 4px; color: var(--surface);
+  }
+  .get { background: var(--teal); }
+  .post { background: var(--primary); }
+  .put, .patch { background: var(--amber); }
+  .del { background: var(--violet); }
+  .lock { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  /* ===== עץ תיקיות ===== */
+  .tree {
+    font-family: var(--mono); font-size: 13.5px; line-height: 2.05;
+    background: var(--sunken); border-radius: 12px; padding: 20px 22px;
+    direction: ltr; text-align: left; overflow-x: auto;
+    color: var(--ink);
+  }
+  .tree .c { color: var(--muted); }
+  .tree .d { color: var(--primary); font-weight: 500; }
+  .tree .n { color: var(--emerald); }
+
+  /* ===== שלבי הזרימה ===== */
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps li {
+    counter-increment: s; position: relative;
+    padding: 0 52px 22px 0; border-inline-start: 2px solid var(--line);
+    margin-inline-start: 15px;
+  }
+  ol.steps li:last-child { border-inline-start-color: transparent; padding-bottom: 0; }
+  ol.steps li::before {
+    content: counter(s);
+    position: absolute; inset-inline-start: -16px; top: 0;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    font-family: var(--mono); font-size: 13px; font-weight: 500;
+    display: grid; place-items: center;
+  }
+  ol.steps b { color: var(--ink); }
+  ol.steps .where { font-family: var(--mono); font-size: 12.5px; color: var(--muted); display: block; }
+
+  /* ===== תרשים הזרימה ===== */
+  .flow { display: grid; gap: 12px; }
+  .flow-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  .node {
+    flex: 1 1 190px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 11px; padding: 13px 15px; border-top: 3px solid var(--muted);
+  }
+  .node .k { font-family: var(--mono); font-size: 11px; color: var(--muted); display: block; }
+  .node .v { font-weight: 700; color: var(--ink); font-size: 15px; }
+  .node.in    { border-top-color: var(--amber); }
+  .node.srv   { border-top-color: var(--primary); }
+  .node.store { border-top-color: var(--emerald); }
+  .node.rt    { border-top-color: var(--violet); }
+  .arrow { text-align: center; color: var(--muted); font-size: 20px; line-height: 1; }
+
+  ul.plain { margin: 0; padding-inline-start: 20px; }
+  ul.plain li { margin-bottom: 7px; }
+  ul.plain li:last-child { margin-bottom: 0; }
+
+  .note {
+    border-inline-start: 4px solid var(--primary);
+    background: var(--surface); border-radius: 0 12px 12px 0;
+    padding: 16px 20px; font-size: 15.5px;
+  }
+  .note b { color: var(--ink); }
+
+  footer {
+    margin-top: 64px; padding: 26px 0 40px;
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 14px;
+  }
+  a { color: var(--primary); }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Project map</p>
+    <h1>מפת הקוד של איפה דפי בתנועה</h1>
+    <p class="lede">
+      איפה כל דבר יושב, מי קורא למי, ולמה זה בנוי כך. מסודר לפי הדרך שבה בקשה
+      עוברת במערכת — מלחיצה על המפה ועד להתראה שמצלצלת בטלפון של המתנדב.
+    </p>
+    <div class="facts">
+      <span><b>2</b> שרתים</span>
+      <span><b>2</b> מסדי נתונים</span>
+      <span><b>3</b> אפליקציות מאותו קוד</span>
+      <span>backend <b>1,426</b> שורות · <b>22</b> קבצים</span>
+      <span>frontend <b>2,777</b> שורות · <b>21</b> קבצים</span>
+    </div>
+  </div>
+</header>
+
+<nav class="jump">
+  <div class="wrap">
+    <a href="#big">מבט על</a>
+    <a href="#tree">מפת התיקיות</a>
+    <a href="#back">Backend</a>
+    <a href="#api">כל ה-API</a>
+    <a href="#flow">הזרימה המרכזית</a>
+    <a href="#front">Frontend</a>
+    <a href="#auth">אימות</a>
+    <a href="#bonus">שני הבונוסים</a>
+    <a href="#find">איפה לחפש מה</a>
+  </div>
+</nav>
+
+<!-- ============ מבט על ============ -->
+<section id="big">
+  <div class="wrap">
+    <h2>מבט על — שני שרתים, שני מסדים</h2>
+    <p class="sub">
+      זו לא אפליקציה אחת אלא שתיים שמדברות ב-HTTP: Express שמחזיק את כל הלוגיקה,
+      ו-Next.js שמריץ את שלושת הממשקים. כל אחד מהמסדים נבחר למה שהוא טוב בו.
+    </p>
+
+    <div class="cols">
+      <div class="card">
+        <h3>Express + TypeScript <span class="tag">:4000</span></h3>
+        <p>כל ההיגיון של המערכת: REST, geo-fencing, בחירת מתנדב, ניתוב, JWT ו-Socket.IO.
+        עולה ב-<span class="path">backend/src/index.ts</span> — שם גם רשומים שבעת ה-routers.</p>
+      </div>
+      <div class="card">
+        <h3>Next.js 14 + Tailwind <span class="tag">:3000 :3001 :3002</span></h3>
+        <p>אותו קוד בדיוק, שלוש הרצות. מה שמשתנה הוא משתנה סביבה אחד,
+        <span class="path">NEXT_PUBLIC_APP_ROLE</span>, שקובע איזה תפקיד הפורט חושף.</p>
+      </div>
+      <div class="card">
+        <h3>PostgreSQL <span class="tag">רג׳יסטרי</span></h3>
+        <p>ארבע טבלאות עם סכמה קבועה ואינדקסים: <code>admins</code>, <code>users</code>,
+        <code>defibrillators</code>, <code>hikers</code>. כאן צריך שאילתות טווח מהירות — ולכן SQL.</p>
+      </div>
+      <div class="card">
+        <h3>MongoDB <span class="tag">מסמכים</span></h3>
+        <p>ארבעה אוספים לדברים שהמבנה שלהם משתנה: <code>incidents</code>, <code>telemetry</code>,
+        <code>marketing_pages</code>, <code>settings</code>. אירוע מצוקה לא נראה תמיד אותו דבר.</p>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:18px">
+      <b>למה שני סוגי מסדים ולא אחד?</b> הדפיברילטורים נשאלים בשאילתת טווח על קואורדינטות
+      מיליוני פעמים — זה בדיוק מה ש-Postgres עם אינדקס מורכב עושה טוב. אירוע מצוקה, לעומת זאת,
+      נושא כל פעם שדות אחרים (מטייל, מקור, ערוצי התראה) — ומסמך Mongo לא דורש מיגרציה לכל שדה חדש.
+    </div>
+  </div>
+</section>
+
+<!-- ============ עץ תיקיות ============ -->
+<section id="tree">
+  <div class="wrap">
+    <h2>מפת התיקיות</h2>
+    <p class="sub">המספרים הם שורות קוד — כדי שיהיה לך מושג מה גדול ומה זניח.</p>
+
+    <div class="cols">
+      <div class="card">
+        <h3>backend/src</h3>
+        <div class="tree">
+<span class="d">index.ts</span>            <span class="c">65 · עליית השרת + רישום routers</span>
+<span class="d">config.ts</span>           <span class="c">48 · קריאת .env במקום אחד</span>
+<span class="d">realtime.ts</span>         <span class="c">22 · עוטף Socket.IO (initRealtime, emit)</span>
+<span class="d">seed.ts</span>             <span class="c">180 · זריעת ההדגמה</span>
+<span class="d">benchmark.ts</span>        <span class="c">48 · EXPLAIN ANALYZE (בונוס 2)</span>
+
+<span class="n">db/</span>
+  postgres.ts        <span class="c">21 · pool + query()</span>
+  mongo.ts           <span class="c">31 · חיבור + שמות אוספים</span>
+  schema.ts          <span class="c">89 · DDL + אינדקסים</span>
+
+<span class="n">middleware/</span>
+  auth.ts            <span class="c">28 · requireAdmin</span>
+
+<span class="n">routes/</span>          <span class="c">— מקבלים בקשה, מאמתים קלט</span>
+  auth.ts            <span class="c">76</span>
+  register.ts        <span class="c">75</span>
+  devices.ts         <span class="c">74</span>
+  incidents.ts       <span class="c">47</span>
+  hikers.ts          <span class="c">145</span>
+  marketing.ts       <span class="c">33</span>
+  simulator.ts       <span class="c">61</span>
+
+<span class="n">services/</span>        <span class="c">— כאן ההיגיון האמיתי</span>
+  geo.ts             <span class="c">54 · haversine, boundingBox, pointAlongPath</span>
+  geofencing.ts      <span class="c">108 · השאילתה המרכזית</span>
+  routing.ts         <span class="c">73 · ORS + נפילה לקו ישר</span>
+  incident.ts        <span class="c">69 · תזמור האירוע</span>
+  deadReckoning.ts   <span class="c">55 · הערכת מיקום (בונוס 1)</span>
+  settings.ts        <span class="c">24 · רדיוס ברירת מחדל</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>frontend</h3>
+        <div class="tree">
+<span class="n">app/</span>
+  layout.tsx         <span class="c">27 · RTL + טעינת הגופנים</span>
+  page.tsx           <span class="c">110 · דף הבית</span>
+  distress/          <span class="c">125 · מפת המוקד</span>
+  register/          <span class="c">345 · הרשמה למיזם</span>
+  admin/             <span class="c">254 · חמישה טאבים</span>
+  volunteer/         <span class="c">355 · אפליקציית מתנדב</span>
+  hiker/             <span class="c">307 · אפליקציית מטייל</span>
+  marketing/[slug]/  <span class="c">469 · ארבעה דפי שיווק</span>
+
+<span class="n">components/</span>
+  DistressMap.tsx    <span class="c">108 · מפת האירוע החי</span>
+  NavMap.tsx         <span class="c">50 · ניווט בסגנון Waze</span>
+  HikerMap.tsx       <span class="c">55</span>
+  TrackPicker.tsx    <span class="c">31 · סימון מסלול בלחיצות</span>
+  NavBar.tsx         <span class="c">22 · תפריט לפי תפקיד</span>
+  LoraDiagram.tsx    <span class="c">60 · תרשים שני המסלולים</span>
+  AlertScene.tsx     <span class="c">108 · איורי דפי השיווק</span>
+  DeviceScene.tsx    <span class="c">82</span>
+  FleetHealthScene   <span class="c">68</span>
+  HikerScene.tsx     <span class="c">96</span>
+
+<span class="n">lib/</span>
+  api.ts             <span class="c">17 · API_BASE + api()</span>
+  adminAuth.ts       <span class="c">53 · token בזיכרון + authFetch</span>
+  role.ts            <span class="c">35 · שלושת התפקידים</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Backend ============ -->
+<section id="back">
+  <div class="wrap">
+    <h2>ה-Backend בשלוש שכבות</h2>
+    <p class="sub">
+      החלוקה הזו היא הסיבה שאותה לוגיקה משרתת גם לחיצה על המפה וגם כפתור SOS
+      בלי שורת קוד מוכפלת.
+    </p>
+
+    <div class="stack">
+      <div class="card">
+        <h3>שכבה 1 — <span class="path">routes/</span> מקבלת בקשות</h3>
+        <p>כל router עושה מעט מאוד בכוונה: מפענח את הגוף, בודק שהקלט תקין, מחזיר 400 אם לא,
+        וקורא ל-service. <span class="path">incidents.ts</span> כולו 47 שורות כי כל העבודה
+        קורית שכבה מתחת.</p>
+      </div>
+      <div class="card">
+        <h3>שכבה 2 — <span class="path">services/</span> מחזיקה את ההיגיון</h3>
+        <p>הקובץ שכדאי להכיר הוא <span class="path">geofencing.ts</span>: הוא בונה תיבה חוסמת
+        (bounding box) סביב הזירה, שולף רק מה שבתוכה בעזרת האינדקס, מחשב מרחק Haversine מדויק,
+        ומסנן פעמיים — גם לפי הרדיוס הכללי של המוקד וגם לפי הרדיוס האישי שכל מתנדב הגדיר לעצמו.</p>
+        <p><span class="path">incident.ts</span> הוא המתזמר: הוא לא יודע לחשב כלום, אלא קורא
+        לשאר השירותים בסדר הנכון. שני מקורות שונים קוראים לו — וזו כל הנקודה.</p>
+      </div>
+      <div class="card">
+        <h3>שכבה 3 — <span class="path">db/</span> נוגעת במסדים</h3>
+        <p><span class="path">postgres.ts</span> חושף <code>query()</code> אחד עם pool,
+        ו-<span class="path">mongo.ts</span> מרכז את שמות האוספים באובייקט אחד כדי שטעות כתיב
+        לא תיצור אוסף חדש בשקט. <span class="path">schema.ts</span> מריץ DDL עם
+        <code>IF NOT EXISTS</code>, כך שאפשר להריץ אותו שוב בבטחה.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ API ============ -->
+<section id="api">
+  <div class="wrap">
+    <h2>כל ה-API במקום אחד</h2>
+    <p class="sub">🔒 = דורש access token של אדמין (עובר דרך <span class="path">requireAdmin</span>).</p>
+
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>מה</th><th>נתיב</th><th>למה זה שם</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/auth/login</code></td><td>מחזיר access token + מגדיר refresh cookie</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/auth/refresh</code></td><td>מנפיק access חדש מה-cookie</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/auth/logout</code></td><td>מנקה את ה-cookie</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/register</code></td><td>הרשמת מתנדב — כולל מסלול ורדיוס אישי</td></tr>
+            <tr><td class="p"><span class="verb get">GET</span></td><td class="p"><code>/api/devices</code></td><td>כל הדפיברילטורים למפה</td></tr>
+            <tr><td class="p"><span class="verb put">PUT</span></td><td class="p"><code>/api/devices/:id/alert-radius</code></td><td>שינוי הרדיוס האישי מהאפליקציה</td></tr>
+            <tr><td class="p"><span class="verb get">GET</span></td><td class="p"><code>/api/devices/users</code> <span class="lock">🔒</span></td><td>רשימת הנרשמים לטאב האדמין</td></tr>
+            <tr><td class="p"><span class="verb patch">PATCH</span></td><td class="p"><code>/api/devices/:id</code> <span class="lock">🔒</span></td><td>עריכת מכשיר</td></tr>
+            <tr><td class="p"><span class="verb del">DELETE</span></td><td class="p"><code>/api/devices/user/:id</code> <span class="lock">🔒</span></td><td>מחיקת נרשם</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/incidents</code></td><td><b>הזעקת אירוע</b> — לחיצה על המפה</td></tr>
+            <tr><td class="p"><span class="verb get">GET</span></td><td class="p"><code>/api/incidents</code></td><td>50 האירועים האחרונים</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/incidents/:id/ack</code></td><td>"אני בדרך" של המתנדב</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/hikers/register</code></td><td>הרשמת מטייל</td></tr>
+            <tr><td class="p"><span class="verb patch">PATCH</span></td><td class="p"><code>/api/hikers/:id/track</code></td><td>סימון מסלול הטיול</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/hikers/:id/start</code></td><td>יציאה לדרך — מאתחל את שעת ההתחלה</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/hikers/:id/checkin</code></td><td>צ׳ק-אין עם מיקום</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/hikers/:id/sos</code></td><td><b>SOS</b> — המקור השני לאירוע</td></tr>
+            <tr><td class="p"><span class="verb get">GET</span></td><td class="p"><code>/api/marketing/:slug</code></td><td>תוכן דף שיווק מ-Mongo</td></tr>
+            <tr><td class="p"><span class="verb put">PUT</span></td><td class="p"><code>/api/marketing/:slug</code> <span class="lock">🔒</span></td><td>עריכת הדף — זה ה-CMS</td></tr>
+            <tr><td class="p"><span class="verb get">GET</span></td><td class="p"><code>/api/simulator/settings</code></td><td>רדיוס ברירת המחדל</td></tr>
+            <tr><td class="p"><span class="verb put">PUT</span></td><td class="p"><code>/api/simulator/settings</code> <span class="lock">🔒</span></td><td>שינוי הרדיוס הגלובלי</td></tr>
+            <tr><td class="p"><span class="verb post">POST</span></td><td class="p"><code>/api/simulator/telemetry</code></td><td>הזרקת "ציוץ" LoRa עם מצב סוללה</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ הזרימה ============ -->
+<section id="flow">
+  <div class="wrap">
+    <h2>הזרימה המרכזית — מלחיצה עד צלצול</h2>
+    <p class="sub">
+      אם תזכרי דבר אחד מהפרויקט, שיהיה זה. שני מקורות שונים נכנסים לאותה פונקציה,
+      <span class="path">createIncident()</span>, ויוצאים לשלושה יעדים.
+    </p>
+
+    <div class="card">
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node in"><span class="k">:3000 מוקד</span><span class="v">לחיצה על המפה</span><span class="k">POST /api/incidents</span></div>
+          <div class="node in"><span class="k">:3002 מטייל</span><span class="v">כפתור SOS</span><span class="k">POST /api/hikers/:id/sos</span></div>
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-row">
+          <div class="node srv" style="flex-basis:100%">
+            <span class="k">backend :4000 · services/incident.ts</span>
+            <span class="v">createIncident() — שירות אחד לשני המקורות</span>
+          </div>
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-row">
+          <div class="node store"><span class="k">Postgres</span><span class="v">geo-fencing</span><span class="k">bounding box + אינדקס</span></div>
+          <div class="node srv"><span class="k">OpenRouteService</span><span class="v">מסלול אופניים</span><span class="k">cycling-regular</span></div>
+          <div class="node store"><span class="k">Mongo</span><span class="v">שמירת האירוע</span><span class="k">status: open</span></div>
+          <div class="node rt"><span class="k">Socket.IO</span><span class="v">שידור זמן אמת</span><span class="k">incident:new</span></div>
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-row">
+          <div class="node in"><span class="k">:3001 מתנדב</span><span class="v">התראה רועשת → ניווט</span></div>
+          <div class="node in"><span class="k">:3000 מוקד</span><span class="v">האירוע על המפה</span></div>
+          <div class="node in"><span class="k">:3000 אדמין</span><span class="v">טאב אזעקות</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:32px 0 14px;font-size:19px">מה קורה בכל שלב, בקוד</h3>
+    <div class="card">
+      <ol class="steps">
+        <li>
+          <b>geo-fencing</b> — שולפים את המתנדבים ברדיוס, ממויינים לפי מרחק.
+          התיבה החוסמת מצמצמת קודם עם האינדקס, ורק אז מחשבים מרחק אמיתי.
+          <span class="where">services/geofencing.ts → findNearby()</span>
+        </li>
+        <li>
+          <b>בחירת המתנדב</b> — הראשון ברשימה, כלומר הקרוב ביותר.
+          שורה אחת: <code>nearby[0] ?? null</code>.
+          <span class="where">services/incident.ts</span>
+        </li>
+        <li>
+          <b>מסלול הגעה</b> — מהמיקום המשוער של המתנדב אל הזירה, בשבילי אופניים.
+          התשובה נושאת שדה <code>source</code> שאומר אם היא מ-ORS או קו ישר.
+          <span class="where">services/routing.ts → getBikeRoute()</span>
+        </li>
+        <li>
+          <b>שמירה</b> — מסמך ב-Mongo עם מיקום, רדיוס, כמה נמצאו, מי נבחר והמקור.
+          <span class="where">collections.incidents</span>
+        </li>
+        <li>
+          <b>התראה היברידית</b> — Push לטלפון של המתנדב, ובמקביל LoRa downlink
+          (צפצוף והבהוב) אם למכשיר שלו יש לורה. שני הערוצים מדומים, לפי המפרט.
+          <span class="where">services/incident.ts → alertChannels</span>
+        </li>
+        <li>
+          <b>שידור</b> — <code>emit('incident:new', payload)</code> מגיע בו-זמנית לכל מי שמחובר.
+          <span class="where">realtime.ts · מאזינים: app/distress + app/admin</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Frontend ============ -->
+<section id="front">
+  <div class="wrap">
+    <h2>Frontend — קוד אחד, שלושה תפקידים</h2>
+    <p class="sub">
+      הטריק כולו יושב ב-<span class="path">lib/role.ts</span>: משתנה סביבה קובע איזה תפקיד רץ,
+      ו-<span class="path">NEXT_DIST_DIR</span> נפרד מונע מהבילדים לדרוס אחד את השני.
+    </p>
+
+    <div class="cols">
+      <div class="card">
+        <h3>🖥️ מוקד ואדמין <span class="tag">:3000</span></h3>
+        <p>החלק היחיד שחושף הכל: דף הבית, דפי השיווק, ההרשמה, מפת המצוקה ולוח הבקרה.</p>
+        <p>האדמין מחולק לחמישה טאבים — <b>אזעקות</b> (מתעדכן בזמן אמת), <b>CMS</b> לעריכת
+        דפי השיווק, <b>נרשמים</b>, <b>מכשירים</b>, ו<b>סימולטור</b> להזרקת ציוצי LoRa.</p>
+      </div>
+      <div class="card">
+        <h3>🚴 מתנדב <span class="tag">:3001</span></h3>
+        <p>מסך הטלפון של מי שנקרא לזירה, כמכונת מצבים של ארבעה שלבים:</p>
+        <p><code>idle</code> → <code>alert</code> → <code>navigating</code> → <code>arrived</code>,
+        ובנוסף מצב <b>גיבוי LoRa</b> שמאפיר את אריחי המפה כדי להמחיש שאין אינטרנט
+        והמיקום הגיע ברדיו.</p>
+      </div>
+      <div class="card">
+        <h3>🥾 מטייל <span class="tag">:3002</span></h3>
+        <p>שני מסכים בלבד: <span class="path">RegisterForm</span> להרשמה וסימון מסלול, ואז
+        <span class="path">Dashboard</span> עם צ׳ק-אין וכפתור SOS.</p>
+        <p>זה הצד של מי שעלול להזדקק לעזרה — ולא של מי שנקרא אליה.</p>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:18px">
+      <b>למה כל המפות נטענות ב-<code>dynamic()</code> עם <code>ssr:false</code>?</b>
+      כי Leaflet ניגש ל-<code>window</code>, שלא קיים בזמן רינדור בשרת. כל קומפוננטת מפה
+      בפרויקט עוברת דרך המנגנון הזה — וזה גם מה שמייצר את מסך "טוען מפה…".
+    </div>
+  </div>
+</section>
+
+<!-- ============ אימות ============ -->
+<section id="auth">
+  <div class="wrap">
+    <h2>איך האימות עובד</h2>
+    <p class="sub">שני טוקנים, שני מקומות אחסון, סוד נפרד לכל אחד — ולא סתם.</p>
+
+    <div class="cols">
+      <div class="card">
+        <h3>access token <span class="tag">15 דקות</span></h3>
+        <p>חוזר בגוף התשובה ונשמר <b>בזיכרון בלבד</b>, במשתנה ב-<span class="path">lib/adminAuth.ts</span>.
+        לא ב-localStorage — שם סקריפט זדוני (XSS) היה יכול לקרוא אותו.</p>
+        <p>המחיר: רענון דף מאבד אותו. הפתרון בשורה הבאה.</p>
+      </div>
+      <div class="card">
+        <h3>refresh token <span class="tag">7 ימים</span></h3>
+        <p>נשמר ב-cookie עם <code>httpOnly</code> — כלומר JS בדפדפן <b>לא יכול</b> לקרוא אותו,
+        רק הדפדפן שולח אותו. מוגבל ל-<span class="path">path=/api/auth</span> כדי שלא ייצא לשום
+        בקשה אחרת.</p>
+      </div>
+      <div class="card">
+        <h3>התפר שמחבר <span class="tag">authFetch</span></h3>
+        <p>כל בקשת אדמין עוברת ב-<span class="path">authFetch()</span>. אם חזר 401, הוא קורא
+        ל-<code>/refresh</code> פעם אחת, מקבל access חדש ושולח את הבקשה שוב.</p>
+        <p>בגלל זה טוקן של 15 דקות לא מפריע לאף אחד.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ בונוסים ============ -->
+<section id="bonus">
+  <div class="wrap">
+    <h2>שני הבונוסים</h2>
+    <p class="sub">אלה החלקים שמעניין לשאול עליהם — כדאי שתדעי להצביע על השורה.</p>
+
+    <div class="cols">
+      <div class="card">
+        <h3>בונוס 1 — Dead-reckoning</h3>
+        <p>מתנדב ששידר לפני שעה לא נמצא במקום שהמפה מראה. אם הוא סימן מסלול מראש,
+        אפשר להעריך איפה הוא <em>כנראה</em> נמצא: מרחק = מהירות × זמן שחלף, ואז מוצאים
+        את הנקודה הזו לאורך המסלול.</p>
+        <p>שלוש שורות מהותיות ב-<span class="path">services/deadReckoning.ts</span>,
+        והפונקציה <code>pointAlongPath()</code> ב-<span class="path">geo.ts</span> עושה את ההליכה.
+        על המפה זה מוצג כ<b>הילת אי-ודאות</b> שגדלה עם הזמן.</p>
+      </div>
+      <div class="card">
+        <h3>בונוס 2 — אינדקס מרחבי</h3>
+        <p>שאילתת ה-geo-fencing לא סורקת את הטבלה. היא קודם מגדירה תיבה
+        (<code>lat BETWEEN … AND lon BETWEEN …</code>) שהאינדקס המורכב
+        <span class="path">idx_defib_lat_lon</span> יודע לנצל, ורק על מה שנשאר מחשבת Haversine.</p>
+        <p><code>npm run bench</code> מריץ <code>EXPLAIN ANALYZE</code> פעמיים ומראה
+        <b>Index Scan מול Seq Scan</b> — צריך להריץ <code>npm run seed -- 500000</code> קודם,
+        אחרת אין מספיק רשומות שההפרש ייראה.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ איפה לחפש מה ============ -->
+<section id="find">
+  <div class="wrap">
+    <h2>איפה לחפש מה</h2>
+    <p class="sub">הטבלה שכדאי לפתוח כשמשהו לא עובד או כששואלים אותך "איפה זה בקוד?".</p>
+
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="scroll">
+        <table>
+          <thead><tr><th>אם את מחפשת…</th><th>תפתחי</th></tr></thead>
+          <tbody>
+            <tr><td>מי המתנדב שנבחר ולמה</td><td><span class="path">backend/src/services/geofencing.ts</span></td></tr>
+            <tr><td>הסדר שבו הכל קורה באירוע</td><td><span class="path">backend/src/services/incident.ts</span></td></tr>
+            <tr><td>למה המסלול יצא קו ישר</td><td><span class="path">backend/src/services/routing.ts</span> — שדה <code>source</code></td></tr>
+            <tr><td>הערכת מיקום בלי שידור</td><td><span class="path">backend/src/services/deadReckoning.ts</span></td></tr>
+            <tr><td>טבלאות, עמודות ואינדקסים</td><td><span class="path">backend/src/db/schema.ts</span></td></tr>
+            <tr><td>נתוני ההדגמה (50 מכשירים, אדמין)</td><td><span class="path">backend/src/seed.ts</span></td></tr>
+            <tr><td>איזה endpoint קיים בכלל</td><td><span class="path">backend/src/index.ts</span> — שבעה routers</td></tr>
+            <tr><td>מי מוגן בסיסמה</td><td><span class="path">backend/src/middleware/auth.ts</span> + חיפוש <code>requireAdmin</code></td></tr>
+            <tr><td>משתני סביבה</td><td><span class="path">backend/src/config.ts</span> · <span class="path">backend/.env</span></td></tr>
+            <tr><td>מה כל פורט חושף</td><td><span class="path">frontend/lib/role.ts</span></td></tr>
+            <tr><td>איך ה-frontend מדבר עם השרת</td><td><span class="path">frontend/lib/api.ts</span></td></tr>
+            <tr><td>הזדהות אדמין בצד הלקוח</td><td><span class="path">frontend/lib/adminAuth.ts</span></td></tr>
+            <tr><td>מפת המצוקה החיה</td><td><span class="path">frontend/components/DistressMap.tsx</span></td></tr>
+            <tr><td>הניווט של המתנדב</td><td><span class="path">frontend/components/NavMap.tsx</span></td></tr>
+            <tr><td>סימון מסלול בלחיצות</td><td><span class="path">frontend/components/TrackPicker.tsx</span></td></tr>
+            <tr><td>תוכן דפי השיווק</td><td>Mongo · <code>marketing_pages</code> — נערך בטאב CMS</td></tr>
+            <tr><td>הצבעים והגופנים</td><td><span class="path">frontend/tailwind.config.ts</span> · <span class="path">app/globals.css</span></td></tr>
+            <tr><td>הבאגים והמגבלות הידועות</td><td><span class="path">docs/slide.md</span> · דף 2</td></tr>
+            <tr><td>הוראות פריסה לענן</td><td><span class="path">docs/DEPLOY.md</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    נבנה מקריאה בקוד עצמו — מספרי השורות והנתיבים נכונים למצב הריפו ב-22 באוגוסט 2026.
+    שני מקורות אמת שכדאי לחזור אליהם: <span class="path">README.md</span> להרצה,
+    ו-<span class="path">docs/slide.md</span> להגנה.
+  </div>
+</footer>

@@ -7,6 +7,7 @@ import { createServer } from 'http';
 import { config } from './config.js';
 import { connectMongo } from './db/mongo.js';
 import { initRealtime } from './realtime.js';
+import { startChirpScheduler } from './services/chirpScheduler.js';
 import { authRouter } from './routes/auth.js';
 import { registerRouter } from './routes/register.js';
 import { devicesRouter } from './routes/devices.js';
@@ -51,6 +52,8 @@ async function main() {
 
   httpServer.listen(config.port, () => {
     console.log(`🚀 שרת ה-API רץ על http://localhost:${config.port}`);
+    // מכשירי ה-LoRa "משדרים" מעצמם מכאן והלאה — בלי התערבות אנושית.
+    startChirpScheduler();
   });
 }
 

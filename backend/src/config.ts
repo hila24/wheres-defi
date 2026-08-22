@@ -38,6 +38,12 @@ export const config = {
   ors: {
     apiKey: env('ORS_API_KEY', ''),
   },
+  telemetry: {
+    // כל כמה זמן מכשיר LoRa אקראי "משדר" מעצמו (ה"עדכון השקט" מהמפרט).
+    // ברירת המחדל 5 דקות — קצב שנראה אמיתי. להדגמה חיה אפשר להוריד ל-30000 (30 שנ׳),
+    // ו-0 מכבה את הטיימר לגמרי.
+    intervalMs: Number(env('TELEMETRY_INTERVAL_MS', String(5 * 60 * 1000))),
+  },
 
   cookie: {
     // כש-frontend (Vercel) ו-backend (Render) יושבים בדומיינים שונים, ה-refresh cookie הוא "cross-site".
