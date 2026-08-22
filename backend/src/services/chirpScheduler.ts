@@ -16,8 +16,10 @@ interface LoraDevice {
 // כמה אחוזי סוללה יורדים בכל ציוץ, וכמה מעלות המכשיר "זז" (בערך 50-150 מ').
 const DRAIN_MIN = 1, DRAIN_MAX = 3;
 const DRIFT = 0.0012;
-// לא מרוקנים לאפס — מכשיר שמת מפסיק לשדר, וזה משעמם בהדגמה.
-const FLOOR = 4;
+// מתחת לסף הזה מניחים שהבעל קיבל את התראת התחזוקה והטעין את המכשיר.
+// בלי ההטענה הזו כל הצי מתרוקן תוך שעות ונשאר תקוע על המינימום — הדגמה מתה.
+const RECHARGE_BELOW = 10;
+const RECHARGE_TO_MIN = 85, RECHARGE_TO_MAX = 100;
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -33,8 +35,12 @@ async function chirpOnce(): Promise<number | null> {
   if (!device) return null;
 
   // הסוללה מתרוקנת בהדרגה — כך ההתראה מתחת ל-20% מגיעה מעצמה, בלי לביים אותה.
+  // וכשהיא מתרוקנת ממש, המכשיר "מוטען" וחוזר למעלה. כך המחזור מתמשך:
+  // ירידה → התראת תחזוקה → הטענה → ירידה, במקום צי שכולו תקוע על 4%.
   const current = device.battery_pct ?? Math.floor(rand(60, 100));
-  const battery = Math.max(FLOOR, Math.round(current - rand(DRAIN_MIN, DRAIN_MAX)));
+  const battery = current <= RECHARGE_BELOW
+    ? Math.round(rand(RECHARGE_TO_MIN, RECHARGE_TO_MAX))
+    : Math.round(current - rand(DRAIN_MIN, DRAIN_MAX));
 
   await applyChirp({
     defibId: device.id,

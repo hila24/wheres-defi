@@ -1,6 +1,6 @@
 'use client';
 // סימולטור אפליקציית המתנדב — הצד של הטלפון: קבלת התראה → "אני בדרך" → ניווט → מצב גיבוי LoRa.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { io, Socket } from 'socket.io-client';
 import { api, API_BASE } from '@/lib/api';
@@ -23,11 +23,23 @@ export default function VolunteerPage() {
   const [responder, setResponder] = useState<Nearby | null>(null); // המתנדב שאני מייצג באירוע הזה
   const [offline, setOffline] = useState(false); // מצב גיבוי LoRa (אין קליטה)
   const audioCtx = useRef<AudioContext | null>(null);
+  const [devicesErr, setDevicesErr] = useState('');
   const socketRef = useRef<Socket | null>(null);
   const lastHandledId = useRef<string | null>(null); // מונע טיפול כפול באותו אירוע (socket + תגובת POST)
 
   // טוען את רשימת המכשירים לבורר הזהות.
-  useEffect(() => { api<Device[]>('/api/devices').then(setDevices).catch(() => {}); }, []);
+  // חשוב: לא בולעים את השגיאה. אם השרת עלה מחדש בדיוק ברגע הזה, בליעה שקטה
+  // הייתה משאירה את הבורר ריק לנצח בלי שהמשתמש יבין למה. לכן: הודעה + ניסיון חוזר.
+  const loadDevices = useCallback(async () => {
+    try {
+      setDevices(await api<Device[]>('/api/devices'));
+      setDevicesErr('');
+    } catch {
+      setDevicesErr('לא הצלחנו לטעון את רשימת המתנדבים');
+    }
+  }, []);
+
+  useEffect(() => { loadDevices(); }, [loadDevices]);
 
   // מתחבר ל-Socket.IO ומאזין לאירועים חדשים.
   useEffect(() => {
@@ -124,7 +136,7 @@ export default function VolunteerPage() {
 
           {/* תוכן משתנה לפי המצב */}
           <div className="flex-1 relative">
-            {phase === 'idle' && <IdleScreen {...{ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered: () => api<Device[]>('/api/devices').then(setDevices).catch(() => {}) }} />}
+            {phase === 'idle' && <IdleScreen {...{ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered: loadDevices, devicesErr, reloadDevices: loadDevices }} />}
             {phase === 'alert' && incident && responder && (
               <AlertScreen {...{ responder, isChosen: !!isChosen, routeKm, etaMin, accept, decline }} />
             )}
@@ -144,7 +156,7 @@ export default function VolunteerPage() {
 }
 
 // ---------- מסך המתנה ----------
-function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered }: any) {
+function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered, devicesErr, reloadDevices }: any) {
   const [showReg, setShowReg] = useState(false);
   const [reg, setReg] = useState({ firstName: '', phone: '', loraId: '' });
   const [regRadius, setRegRadius] = useState(3000); // רדיוס אישי בהרשמה מהאפליקציה
@@ -181,6 +193,12 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
           <option value="auto">המתנדב הנבחר (אוטומטי)</option>
           {devices.map((d: Device) => <option key={d.id} value={String(d.id)}>#{d.id} · {d.owner_first_name}{d.has_lora ? ' · LoRa' : ''}</option>)}
         </select>
+        {devicesErr && (
+          <span className="mt-1 flex items-center gap-2 text-xs text-emergency">
+            {devicesErr}
+            <button type="button" onClick={reloadDevices} className="underline font-semibold">נסה שוב</button>
+          </span>
+        )}
       </label>
 
       {/* הרשמה כמתנדב חדש */}
