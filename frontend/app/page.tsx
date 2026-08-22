@@ -97,12 +97,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* קישור למפת מד"א */}
+      {/* קישור לתוכנית MDefi של מד"א */}
       <section className="bg-white rounded-xl p-6 shadow-sm">
         <h2 className="text-xl font-bold mb-2">דפיברילטורים נייחים</h2>
-        <p className="text-slate-700 mb-2">המערכת שלנו משלימה את מפת הדפיברילטורים ה<b>נייחים</b> של מד"א:</p>
-        <a href="https://www.mdais.org/defibrillator-map" target="_blank" rel="noopener noreferrer" className="text-lora hover:underline">
-          🔗 מפת הדפיברילטורים של מד"א
+        <p className="text-slate-700 mb-2">המערכת שלנו משלימה את מערך הדפיברילטורים ה<b>נייחים</b> של מד"א:</p>
+        <a href="https://www.mdais.org/about/mdefi" target="_blank" rel="noopener noreferrer" className="text-lora hover:underline">
+          🔗 תוכנית MDefi של מד"א — רישום דפיברילטור
         </a>
       </section>
     </div>
