@@ -1,5 +1,5 @@
 'use client'; // דף אינטראקטיבי עם state וטופס — חייב לרוץ בצד הלקוח.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
@@ -46,6 +46,9 @@ export default function RegisterPage() {
   const [trackSpeed, setTrackSpeed] = useState(15);      // מהירות משוערת בקמ"ש (ל-dead-reckoning)
   const [alertRadius, setAlertRadius] = useState(3000);  // רדיוס אישי: מאיזה מרחק לקבל קריאות מצוקה (מטרים)
   const [customRadius, setCustomRadius] = useState(false);
+  // מיקום ה-GPS של הדפדפן. 'idle' → טרם ביקשנו, 'denied' → המשתמש סירב או שאין GPS.
+  const [geo, setGeo] = useState<{ lat: number; lon: number } | null>(null);
+  const [geoState, setGeoState] = useState<'loading' | 'ok' | 'denied'>('loading');
   const [error, setError] = useState('');
   const [done, setDone] = useState<string | null>(null); // שם הנרשם — מציג מסך אישור במקום הטופס
 
@@ -53,6 +56,22 @@ export default function RegisterPage() {
   const needsLora = form.category === 'defib_with_lora' || form.category === 'lora_only';
   // בעלי דפיברילטור יכולים להגדיר מסלול מתוכנן (המפתח להערכת מיקום כשאין GPS/שידור).
   const canTrack = form.category === 'defib_with_lora' || form.category === 'defib_no_lora';
+
+  // מבקשים מיקום פעם אחת בעליית הדף. אם התקבל — מסמנים אותו כנקודה הראשונה,
+  // כך שהמפה מציגה סיכה וגם השרת מקבל מיקום אמיתי במקום ברירת מחדל.
+  useEffect(() => {
+    if (!('geolocation' in navigator)) { setGeoState('denied'); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setGeo(p);
+        setGeoState('ok');
+        setTrack((prev) => (prev.length === 0 ? [p] : prev));
+      },
+      () => setGeoState('denied'),
+      { timeout: 10_000 }
+    );
+  }, []);
 
   function reset() {
     setForm({ firstName: '', lastName: '', phone: '', category: 'defib_with_lora', loraId: '' });
@@ -67,8 +86,17 @@ export default function RegisterPage() {
     setError('');
     try {
       // שולחים גם את המסלול והמהירות; נקודת ההתחלה (track[0]) תשמש כמיקום המכשיר.
+      // המיקום: הנקודה שסומנה על המפה קודמת ל-GPS. אם אין אף אחד מהם — לא שולחים,
+      // אחרת השרת היה נופל לברירת מחדל (מרכז תל אביב) ומציב את כולם באותה נקודה.
+      const point = track[0] ?? geo;
+      if (canTrack && !point) {
+        setError('צריך מיקום אחד לפחות — אשרו איתור אוטומטי או סמנו על המפה');
+        return;
+      }
       const payload = {
         ...form,
+        lat: point?.lat,
+        lon: point?.lon,
         track: canTrack && track.length >= 1 ? track : undefined,
         trackSpeedKmh: canTrack && track.length >= 2 ? trackSpeed : undefined,
         // רדיוס אישי רלוונטי רק לבעלי דפיברילטור (הם שנדגמים ב-geo-fencing).
@@ -145,7 +173,9 @@ export default function RegisterPage() {
 
           {/* ---------- 3 ---------- */}
           {canTrack && (
-            <Step n="3" title="מאיזה מרחק לקרוא לכם" sub="נעדיף לא להעיר אתכם לאירוע שלא תגיעו אליו בזמן.">
+            <Step n="3" title="איפה אתם ומאיזה מרחק לקרוא לכם" sub="בלי מיקום המערכת לא יכולה לדעת אם אתם קרובים לאירוע.">
+              <GeoNotice state={geoState} geo={geo} marked={track.length > 0 && track[0] !== geo} />
+
               <div className="flex flex-wrap gap-2">
                 {RADIUS_OPTIONS.map((r) => {
                   const active = !customRadius && alertRadius === r.m;
@@ -182,12 +212,12 @@ export default function RegisterPage() {
                 <div className="flex items-center justify-between gap-3 px-5 py-4 bg-slate-50 border-b border-slate-200">
                   <div>
                     <div className="font-bold text-slate-900">
-                      המסלול הקבוע שלכם
-                      <span className="ms-2 text-[11px] font-semibold bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full align-middle">אופציונלי</span>
+                      המיקום שלכם, ואם תרצו — גם המסלול
                     </div>
                     <p className="text-sm text-slate-500 mt-1 max-w-xl leading-relaxed">
-                      סמנו על המפה את מסלול הרכיבה או ההליכה הקבוע. הנקודה הראשונה היא נקודת הפתיחה — וכך,
-                      גם אם ה-GPS או השידור לא זמינים, המערכת מעריכה איפה אתם לפי הזמן שחלף.
+                      <b>הלחיצה הראשונה על המפה קובעת איפה אתם.</b> אם ה-GPS כבר איתר אותכם, הסיכה מסומנת —
+                      ולחיצה חדשה תוסיף נקודה. לחיצות נוספות מציירות את המסלול הקבוע שלכם, וכך גם בלי שידור
+                      חי המערכת מעריכה איפה אתם לפי הזמן שחלף.
                     </p>
                   </div>
                   {track.length > 0 && (
@@ -200,7 +230,7 @@ export default function RegisterPage() {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm border-t border-slate-200">
                   <span className={track.length ? 'text-slate-700 font-medium' : 'text-slate-400'}>
-                    {track.length === 0 ? 'טרם סומן מסלול — לחצו על המפה' : `${track.length} נקודות סומנו`}
+                    {track.length === 0 ? 'טרם סומן מיקום — לחצו על המפה' : track.length === 1 ? 'המיקום סומן ✓ (לחצו עוד כדי לצייר מסלול)' : `${track.length} נקודות — מסלול מסומן ✓`}
                   </span>
                   {track.length >= 2 && (
                     <label className="flex items-center gap-2 text-slate-500">
@@ -265,6 +295,37 @@ export default function RegisterPage() {
         </div>
       </aside>
     </div>
+  );
+}
+
+
+// ---------- הודעת מיקום ----------
+// עונה על "איך המערכת יודעת איפה אני": מציגה את מה שה-GPS החזיר,
+// ומבהירה שאפשר לתקן בלחיצה על המפה. בלי זה השרת נפל לברירת מחדל שקטה.
+function GeoNotice({ state, geo, marked }: { state: 'loading' | 'ok' | 'denied'; geo: { lat: number; lon: number } | null; marked: boolean }) {
+  if (state === 'loading') {
+    return (
+      <p className="flex items-center gap-2 text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+        <span aria-hidden>📍</span> מאתרים אותך…
+      </p>
+    );
+  }
+  if (state === 'denied') {
+    return (
+      <p className="flex items-start gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+        <span aria-hidden>📍</span>
+        <span>לא הצלחנו לאתר אותך אוטומטית. <b>סמנו את מיקומכם על המפה למטה</b> — בלי זה לא נוכל לדעת אם אתם קרובים לאירוע.</span>
+      </p>
+    );
+  }
+  return (
+    <p className="flex items-start gap-2 text-sm text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+      <span aria-hidden>📍</span>
+      <span>
+        {marked ? 'המיקום שסימנתם על המפה יישמר.' : <>לפי ה-GPS שלכם אתם כאן: <b dir="ltr">{geo?.lat.toFixed(4)}, {geo?.lon.toFixed(4)}</b>.</>}
+        {' '}אם אתם בדרך כלל במקום אחר — <b>לחצו על המפה</b> וסמנו אותו.
+      </span>
+    </p>
   );
 }
 
