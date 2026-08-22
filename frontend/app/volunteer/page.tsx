@@ -7,6 +7,11 @@ import { api, API_BASE } from '@/lib/api';
 import type { Device, Nearby, IncidentResult } from '@/components/DistressMap';
 
 const NavMap = dynamic(() => import('@/components/NavMap'), { ssr: false, loading: () => <div className="h-full grid place-items-center text-slate-400">טוען מפה…</div> });
+// מפת סימון המיקום בהרשמה — אותו רכיב שאפליקציית המטייל משתמשת בו.
+const TrackPicker = dynamic(() => import('@/components/TrackPicker'), {
+  ssr: false,
+  loading: () => <div className="h-full grid place-items-center text-slate-400 text-xs">טוען מפה…</div>,
+});
 
 // מצבי האפליקציה: ממתין → התראה נכנסת → בניווט → הגעה.
 type Phase = 'idle' | 'alert' | 'navigating' | 'arrived';
@@ -165,13 +170,8 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
   // מיקום המתנדב. זו אפליקציית טלפון — ה-GPS של הדפדפן הוא בדיוק המקור הנכון.
   const [regGeo, setRegGeo] = useState<{ lat: number; lon: number } | null>(null);
   const [regGeoState, setRegGeoState] = useState<'idle' | 'loading' | 'ok' | 'denied'>('idle');
-  // השדות הידניים — מאפשרים לתקן את מה שה-GPS החזיר, או להזין מיקום כשאין GPS.
-  const [manualLat, setManualLat] = useState('');
-  const [manualLon, setManualLon] = useState('');
-  const point = (() => {
-    const la = Number(manualLat), lo = Number(manualLon);
-    return manualLat && manualLon && Number.isFinite(la) && Number.isFinite(lo) ? { lat: la, lon: lo } : null;
-  })();
+  // המיקום מסומן על המפה. לחיצה על המפה מחליפה את הנקודה — כמו באפליקציית המטייל.
+  const [point, setPoint] = useState<{ lat: number; lon: number } | null>(null);
 
   // מבקשים מיקום כשנפתח טופס ההרשמה (ולא בעליית הדף — כדי לא להקפיץ הרשאה סתם).
   // המתנדב לוחץ "שלח מיקום" → ה-GPS ממלא את השדות, והוא יכול לתקן אותם ידנית.
@@ -180,9 +180,9 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
     setRegGeoState('loading');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setRegGeo({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setManualLat(pos.coords.latitude.toFixed(5));
-        setManualLon(pos.coords.longitude.toFixed(5));
+        const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setRegGeo(p);
+        setPoint(p);
         setRegGeoState('ok');
       },
       () => setRegGeoState('denied'),
@@ -197,7 +197,7 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
     setRegMsg('');
     try {
       // בלי מיקום השרת נופל לברירת מחדל (מרכז תל אביב) וה-geo-fencing היה שגוי.
-      if (!point) { setRegMsg('צריך מיקום — לחצו "שלח מיקום" או הזינו ידנית'); return; }
+      if (!point) { setRegMsg('סמנו את מיקומכם על המפה, או לחצו "שלח מיקום"'); return; }
       await api('/api/register', {
         method: 'POST',
         body: JSON.stringify({
@@ -213,8 +213,7 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
       setRegRadius(3000);
       setRegGeo(null);
       setRegGeoState('idle');
-      setManualLat('');
-      setManualLon('');
+      setPoint(null);
       setShowReg(false);
       onRegistered?.(); // רענון רשימת המכשירים
     } catch (err) { setRegMsg((err as Error).message); }
@@ -266,28 +265,28 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
             <RegField label="מאיזה מרחק לקרוא לך" hint="במטרים. 3000 = כ-3 ק״מ סביבך.">
               <input type="number" min={100} step={100} value={regRadius} onChange={(e) => setRegRadius(Number(e.target.value))} className={regInput} />
             </RegField>
-            {/* המיקום — פעולה מכוונת של המתנדב, לא בקשה אוטומטית */}
-            <div className="rounded-lg px-3 py-2.5 bg-slate-50 border border-slate-200 space-y-2">
-              <button type="button" onClick={locate}
-                className="w-full bg-white border border-lora text-lora rounded-lg py-1.5 text-xs font-bold hover:bg-sky-50">
-                {regGeoState === 'loading' ? '📍 מאתר…' : '📍 שלח מיקום'}
-              </button>
-
-              {regGeoState === 'ok' && <p className="text-[11px] text-emerald-700">המיקום אותר. אפשר לתקן למטה אם אתה במקום אחר.</p>}
-              {regGeoState === 'denied' && <p className="text-[11px] text-amber-800">האיתור נדחה — הזן את המיקום ידנית.</p>}
-
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block">
-                  <span className="block text-[10px] font-bold text-slate-600 mb-0.5">רוחב (lat)</span>
-                  <input dir="ltr" value={manualLat} onChange={(e) => setManualLat(e.target.value)}
-                    placeholder="32.07419" className={`${regInput} text-center text-xs`} />
-                </label>
-                <label className="block">
-                  <span className="block text-[10px] font-bold text-slate-600 mb-0.5">אורך (lon)</span>
-                  <input dir="ltr" value={manualLon} onChange={(e) => setManualLon(e.target.value)}
-                    placeholder="34.79225" className={`${regInput} text-center text-xs`} />
-                </label>
+            {/* המיקום — מפה, בדיוק כמו באפליקציית המטייל. לחיצה מסמנת אותך. */}
+            <div className="rounded-lg bg-slate-50 border border-slate-200 overflow-hidden">
+              <div className="px-3 pt-2.5 pb-2 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-700">איפה אתה?</span>
+                <button type="button" onClick={locate}
+                  className="text-[11px] font-bold text-lora border border-lora rounded-md px-2 py-1 hover:bg-sky-50">
+                  {regGeoState === 'loading' ? '📍 מאתר…' : '📍 שלח מיקום'}
+                </button>
               </div>
+              <p className="px-3 pb-2 text-[10.5px] text-slate-500 leading-relaxed">
+                {regGeoState === 'denied'
+                  ? 'האיתור נדחה — לחץ על המפה כדי לסמן את מיקומך.'
+                  : 'לחץ על המפה כדי לסמן, או "שלח מיקום" כדי לאתר אוטומטית.'}
+              </p>
+              <div className="h-40">
+                <TrackPicker points={point ? [point] : []} onAdd={(p: { lat: number; lon: number }) => setPoint(p)} center={point ?? undefined} zoom={point ? 14 : 12} />
+              </div>
+              <p className="px-3 py-2 text-[10.5px]">
+                {point
+                  ? <span className="text-emerald-700 font-bold">✓ המיקום סומן <span dir="ltr" className="font-normal">({point.lat.toFixed(4)}, {point.lon.toFixed(4)})</span></span>
+                  : <span className="text-amber-800">טרם סומן מיקום</span>}
+              </p>
             </div>
             <button type="submit" disabled={!point}
               className="w-full bg-lora text-white py-2 rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
