@@ -68,7 +68,8 @@ export default function HikerPage() {
         <div className="bg-white rounded-[2rem] overflow-hidden min-h-[680px] relative flex flex-col">
           <div className="h-6 bg-slate-900 flex justify-center"><div className="w-28 h-4 bg-slate-900 rounded-b-2xl" /></div>
           <div className="bg-lora text-white px-4 py-3 font-bold">איפה דפי · מטייל</div>
-          <div className="flex-1">
+          {/* overflow-y-auto: תוכן ארוך (טופס + מפה) נגלל בתוך המסגרת במקום להיחתך */}
+          <div className="flex-1 overflow-y-auto">
             {checking ? <div className="p-6 text-slate-400">טוען…</div>
               : hiker ? <Dashboard hiker={hiker} onReset={reset} onRefresh={() => api<Hiker>(`/api/hikers/${hiker.id}`).then(setHiker)} />
               : <RegisterForm onRegistered={onRegistered} />}

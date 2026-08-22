@@ -135,7 +135,8 @@ export default function VolunteerPage() {
           </div>
 
           {/* תוכן משתנה לפי המצב */}
-          <div className="flex-1 relative">
+          {/* overflow-y-auto: המסגרת בגובה קבוע, ותוכן ארוך (כמו טופס ההרשמה) חייב להיגלל ולא להיחתך */}
+          <div className="flex-1 relative overflow-y-auto">
             {phase === 'idle' && <IdleScreen {...{ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered: loadDevices, devicesErr, reloadDevices: loadDevices }} />}
             {phase === 'alert' && incident && responder && (
               <AlertScreen {...{ responder, isChosen: !!isChosen, routeKm, etaMin, accept, decline }} />
@@ -164,18 +165,31 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
   // מיקום המתנדב. זו אפליקציית טלפון — ה-GPS של הדפדפן הוא בדיוק המקור הנכון.
   const [regGeo, setRegGeo] = useState<{ lat: number; lon: number } | null>(null);
   const [regGeoState, setRegGeoState] = useState<'idle' | 'loading' | 'ok' | 'denied'>('idle');
+  // השדות הידניים — מאפשרים לתקן את מה שה-GPS החזיר, או להזין מיקום כשאין GPS.
+  const [manualLat, setManualLat] = useState('');
+  const [manualLon, setManualLon] = useState('');
+  const point = (() => {
+    const la = Number(manualLat), lo = Number(manualLon);
+    return manualLat && manualLon && Number.isFinite(la) && Number.isFinite(lo) ? { lat: la, lon: lo } : null;
+  })();
 
   // מבקשים מיקום כשנפתח טופס ההרשמה (ולא בעליית הדף — כדי לא להקפיץ הרשאה סתם).
+  // המתנדב לוחץ "שלח מיקום" → ה-GPS ממלא את השדות, והוא יכול לתקן אותם ידנית.
   const locate = useCallback(() => {
     if (!('geolocation' in navigator)) { setRegGeoState('denied'); return; }
     setRegGeoState('loading');
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setRegGeo({ lat: pos.coords.latitude, lon: pos.coords.longitude }); setRegGeoState('ok'); },
+      (pos) => {
+        setRegGeo({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setManualLat(pos.coords.latitude.toFixed(5));
+        setManualLon(pos.coords.longitude.toFixed(5));
+        setRegGeoState('ok');
+      },
       () => setRegGeoState('denied'),
       { timeout: 10_000 }
     );
   }, []);
-  useEffect(() => { if (showReg && regGeoState === 'idle') locate(); }, [showReg, regGeoState, locate]);
+
 
   // הרשמה כמתנדב חדש (בעל דפיברילטור + LoRa) ישירות מהאפליקציה.
   async function register(e: React.FormEvent) {
@@ -183,14 +197,14 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
     setRegMsg('');
     try {
       // בלי מיקום השרת נופל לברירת מחדל (מרכז תל אביב) וה-geo-fencing היה שגוי.
-      if (!regGeo) { setRegMsg('צריך מיקום — אשרו הרשאת מיקום בדפדפן'); return; }
+      if (!point) { setRegMsg('צריך מיקום — לחצו "שלח מיקום" או הזינו ידנית'); return; }
       await api('/api/register', {
         method: 'POST',
         body: JSON.stringify({
           ...reg,
           category: 'defib_with_lora',
-          lat: regGeo.lat,
-          lon: regGeo.lon,
+          lat: point.lat,
+          lon: point.lon,
           alertRadiusM: regRadius > 0 ? regRadius : undefined,
         }),
       });
@@ -199,6 +213,8 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
       setRegRadius(3000);
       setRegGeo(null);
       setRegGeoState('idle');
+      setManualLat('');
+      setManualLon('');
       setShowReg(false);
       onRegistered?.(); // רענון רשימת המכשירים
     } catch (err) { setRegMsg((err as Error).message); }
@@ -250,19 +266,30 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
             <RegField label="מאיזה מרחק לקרוא לך" hint="במטרים. 3000 = כ-3 ק״מ סביבך.">
               <input type="number" min={100} step={100} value={regRadius} onChange={(e) => setRegRadius(Number(e.target.value))} className={regInput} />
             </RegField>
-            <div className="text-[11px] rounded-lg px-3 py-2 leading-relaxed bg-slate-50 border border-slate-200">
-              {regGeoState === 'ok' && regGeo ? (
-                <span className="text-emerald-700">📍 המיקום שלך אותר: <b dir="ltr">{regGeo.lat.toFixed(4)}, {regGeo.lon.toFixed(4)}</b></span>
-              ) : regGeoState === 'loading' ? (
-                <span className="text-slate-500">📍 מאתר אותך…</span>
-              ) : (
-                <span className="text-amber-800">
-                  📍 המיקום לא אותר — בלעדיו לא נדע אם אתה קרוב לאירוע.{' '}
-                  <button type="button" onClick={locate} className="underline font-bold">אתר אותי</button>
-                </span>
-              )}
+            {/* המיקום — פעולה מכוונת של המתנדב, לא בקשה אוטומטית */}
+            <div className="rounded-lg px-3 py-2.5 bg-slate-50 border border-slate-200 space-y-2">
+              <button type="button" onClick={locate}
+                className="w-full bg-white border border-lora text-lora rounded-lg py-1.5 text-xs font-bold hover:bg-sky-50">
+                {regGeoState === 'loading' ? '📍 מאתר…' : '📍 שלח מיקום'}
+              </button>
+
+              {regGeoState === 'ok' && <p className="text-[11px] text-emerald-700">המיקום אותר. אפשר לתקן למטה אם אתה במקום אחר.</p>}
+              {regGeoState === 'denied' && <p className="text-[11px] text-amber-800">האיתור נדחה — הזן את המיקום ידנית.</p>}
+
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="block text-[10px] font-bold text-slate-600 mb-0.5">רוחב (lat)</span>
+                  <input dir="ltr" value={manualLat} onChange={(e) => setManualLat(e.target.value)}
+                    placeholder="32.07419" className={`${regInput} text-center text-xs`} />
+                </label>
+                <label className="block">
+                  <span className="block text-[10px] font-bold text-slate-600 mb-0.5">אורך (lon)</span>
+                  <input dir="ltr" value={manualLon} onChange={(e) => setManualLon(e.target.value)}
+                    placeholder="34.79225" className={`${regInput} text-center text-xs`} />
+                </label>
+              </div>
             </div>
-            <button type="submit" disabled={!regGeo}
+            <button type="submit" disabled={!point}
               className="w-full bg-lora text-white py-2 rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
               צרפו אותי לרשת
             </button>
