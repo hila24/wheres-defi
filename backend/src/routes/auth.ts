@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { query } from '../db/postgres.js';
+import { ah } from '../middleware/asyncHandler.js';
 
 export const authRouter = Router();
 
@@ -41,7 +42,7 @@ function setRefreshCookie(res: import('express').Response, token: string) {
 }
 
 // POST /api/auth/login — בודק שם משתמש + סיסמה, ומחזיר access token + refresh cookie.
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', ah(async (req, res) => {
   const { username, password } = req.body ?? {};
   if (!username || !password) return res.status(400).json({ error: 'נדרש שם משתמש וסיסמה' });
 
@@ -53,7 +54,7 @@ authRouter.post('/login', async (req, res) => {
 
   setRefreshCookie(res, signRefresh(username));
   return res.json({ accessToken: signAccess(username), username });
-});
+}));
 
 // POST /api/auth/refresh — מנפיק access token חדש על סמך ה-refresh cookie התקף.
 authRouter.post('/refresh', (req, res) => {

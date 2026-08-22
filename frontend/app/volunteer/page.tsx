@@ -29,8 +29,17 @@ export default function VolunteerPage() {
   const [offline, setOffline] = useState(false); // מצב גיבוי LoRa (אין קליטה)
   const audioCtx = useRef<AudioContext | null>(null);
   const [devicesErr, setDevicesErr] = useState('');
+  const [simErr, setSimErr] = useState(''); // הודעת כשל של "הדמיית קריאה נכנסת"
+  const [ackErr, setAckErr] = useState(''); // כשל בעדכון המוקד על "אני בדרך"
   const socketRef = useRef<Socket | null>(null);
   const lastHandledId = useRef<string | null>(null); // מונע טיפול כפול באותו אירוע (socket + תגובת POST)
+  // ה-handler של ה-socket צריך את הערכים העדכניים של me ו-armed, אבל אסור שהחיבור
+  // ייבנה מחדש בכל שינוי שלהם — אירוע שנשדר באמצע הבנייה היה נעלם, והמתנדב לא היה יודע
+  // שהייתה קריאה. לכן הערכים נקראים מ-ref וה-effect רץ פעם אחת בלבד.
+  const meRef = useRef(me);
+  const armedRef = useRef(armed);
+  useEffect(() => { meRef.current = me; }, [me]);
+  useEffect(() => { armedRef.current = armed; }, [armed]);
 
   // טוען את רשימת המכשירים לבורר הזהות.
   // חשוב: לא בולעים את השגיאה. אם השרת עלה מחדש בדיוק ברגע הזה, בליעה שקטה
@@ -46,23 +55,24 @@ export default function VolunteerPage() {
 
   useEffect(() => { loadDevices(); }, [loadDevices]);
 
-  // מתחבר ל-Socket.IO ומאזין לאירועים חדשים.
+  // מתחבר ל-Socket.IO פעם אחת ומאזין לאירועים חדשים.
   useEffect(() => {
     const socket = io(API_BASE, { withCredentials: true });
     socketRef.current = socket;
     socket.on('incident:new', (p: IncidentPayload) => handleIncoming(p));
     return () => { socket.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, armed]);
+  }, []);
 
   // מחליט אם האירוע רלוונטי אליי, ומי המתנדב שאני מייצג.
   function handleIncoming(p: IncidentPayload) {
-    if (!armed) return; // אפליקציה כבויה — לא מקבלים התראות
+    if (!armedRef.current) return; // אפליקציה כבויה — לא מקבלים התראות
     if (lastHandledId.current === p.incidentId) return; // כבר טופל (הגיע גם ב-socket וגם בתגובת ה-POST)
     lastHandledId.current = p.incidentId;
+    const meNow = meRef.current;
     let mine: Nearby | null = null;
-    if (me === 'auto') mine = p.chosen;                       // מצב אוטומטי: אני הנבחר
-    else mine = p.nearby.find((n) => String(n.id) === me) ?? null; // מכשיר ספציפי ברדיוס
+    if (meNow === 'auto') mine = p.chosen;                       // מצב אוטומטי: אני הנבחר
+    else mine = p.nearby.find((n) => String(n.id) === meNow) ?? null; // מכשיר ספציפי ברדיוס
     if (!mine) return; // האירוע לא ברדיוס שלי — מתעלמים
 
     setIncident(p);
@@ -96,15 +106,30 @@ export default function VolunteerPage() {
       // ג'יטר קטן (~500 מ') כדי שהאירוע יהיה "ליד" מכשיר ולא בדיוק עליו.
       loc = { lat: d.lat + (Math.random() - 0.5) * 0.005, lon: d.lon + (Math.random() - 0.5) * 0.005 };
     }
-    const res = await api<IncidentPayload>('/api/incidents', { method: 'POST', body: JSON.stringify(loc) });
-    // אם לא נבחר מתנדב ברדיוס — handleIncoming יתעלם בשקט, לכן מיידעים את המשתמש כאן.
-    if (!res.chosen) alert('הדמיה: לא נמצא מתנדב ברדיוס — הגדילו את הרדיוס במסך האדמין');
-    handleIncoming(res);
+    // בלי ה-try הזה, כשל בהזעקה (למשל Mongo לא זמין) היה שקט לחלוטין:
+    // הכפתור נלחץ, שום דבר לא קרה, ואין שום הסבר על המסך.
+    try {
+      const res = await api<IncidentPayload>('/api/incidents', { method: 'POST', body: JSON.stringify(loc) });
+      // אם לא נבחר מתנדב ברדיוס — handleIncoming יתעלם בשקט, לכן מיידעים את המשתמש כאן.
+      if (!res.chosen) setSimErr('לא נמצא מתנדב ברדיוס — הגדילו את הרדיוס במסך האדמין');
+      else setSimErr('');
+      handleIncoming(res);
+    } catch (err) {
+      setSimErr((err as Error).message);
+    }
   }
 
   // "אני בדרך" — מאשר הגעה לשרת ועובר לניווט.
   async function accept() {
-    if (incident) await api(`/api/incidents/${incident.incidentId}/ack`, { method: 'POST' }).catch(() => {});
+    // אם עדכון המוקד נכשל, המתנדב עדיין יוצא לדרך — אבל צריך לדעת שהמוקד לא עודכן.
+    if (incident) {
+      try {
+        await api(`/api/incidents/${incident.incidentId}/ack`, { method: 'POST' });
+        setAckErr('');
+      } catch (err) {
+        setAckErr(`המוקד לא עודכן (${(err as Error).message}) — צאו לדרך בכל מקרה`);
+      }
+    }
     setPhase('navigating');
   }
 
@@ -142,12 +167,12 @@ export default function VolunteerPage() {
           {/* תוכן משתנה לפי המצב */}
           {/* overflow-y-auto: המסגרת בגובה קבוע, ותוכן ארוך (כמו טופס ההרשמה) חייב להיגלל ולא להיחתך */}
           <div className="flex-1 relative overflow-y-auto">
-            {phase === 'idle' && <IdleScreen {...{ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered: loadDevices, devicesErr, reloadDevices: loadDevices }} />}
+            {phase === 'idle' && <IdleScreen {...{ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered: loadDevices, devicesErr, reloadDevices: loadDevices, simErr }} />}
             {phase === 'alert' && incident && responder && (
               <AlertScreen {...{ responder, isChosen: !!isChosen, routeKm, etaMin, accept, decline }} />
             )}
             {phase === 'navigating' && from && to && (
-              <NavScreen {...{ from, to, route, offline, setOffline, routeKm, etaMin, isChosen: !!isChosen, routeSource: incident?.route?.source ?? null, onArrived: () => setPhase('arrived') }} />
+              <NavScreen {...{ from, to, route, offline, setOffline, routeKm, etaMin, isChosen: !!isChosen, routeSource: incident?.route?.source ?? null, ackErr, onArrived: () => setPhase('arrived') }} />
             )}
             {phase === 'arrived' && <ArrivedScreen onReset={reset} />}
           </div>
@@ -162,7 +187,7 @@ export default function VolunteerPage() {
 }
 
 // ---------- מסך המתנה ----------
-function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered, devicesErr, reloadDevices }: any) {
+function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, audioCtx, onRegistered, devicesErr, reloadDevices, simErr }: any) {
   const [showReg, setShowReg] = useState(false);
   const [reg, setReg] = useState({ firstName: '', phone: '', loraId: '' });
   const [regRadius, setRegRadius] = useState(3000); // רדיוס אישי בהרשמה מהאפליקציה
@@ -172,6 +197,9 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
   const [regGeoState, setRegGeoState] = useState<'idle' | 'loading' | 'ok' | 'denied'>('idle');
   // המיקום מסומן על המפה. לחיצה על המפה מחליפה את הנקודה — כמו באפליקציית המטייל.
   const [point, setPoint] = useState<{ lat: number; lon: number } | null>(null);
+  // מרכוז המפה קורה *רק* כשהמיקום הגיע מה-GPS. אם ממרכזים גם על לחיצה, המפה זזה
+  // ומתקרבת מתחת לאצבע בדיוק כשמנסים לכוון נקודה במדויק.
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lon: number } | undefined>(undefined);
 
   // מבקשים מיקום כשנפתח טופס ההרשמה (ולא בעליית הדף — כדי לא להקפיץ הרשאה סתם).
   // המתנדב לוחץ "שלח מיקום" → ה-GPS ממלא את השדות, והוא יכול לתקן אותם ידנית.
@@ -183,6 +211,7 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
         const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
         setRegGeo(p);
         setPoint(p);
+        setMapCenter(p);   // רק כאן ממרכזים — זה המקרה שבו המשתמש ביקש "קח אותי למיקום שלי"
         setRegGeoState('ok');
       },
       () => setRegGeoState('denied'),
@@ -214,6 +243,7 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
       setRegGeo(null);
       setRegGeoState('idle');
       setPoint(null);
+      setMapCenter(undefined);
       setShowReg(false);
       onRegistered?.(); // רענון רשימת המכשירים
     } catch (err) { setRegMsg((err as Error).message); }
@@ -280,7 +310,7 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
                   : 'לחץ על המפה כדי לסמן, או "שלח מיקום" כדי לאתר אוטומטית.'}
               </p>
               <div className="h-40">
-                <TrackPicker points={point ? [point] : []} onAdd={(p: { lat: number; lon: number }) => setPoint(p)} center={point ?? undefined} zoom={point ? 14 : 12} />
+                <TrackPicker points={point ? [point] : []} onAdd={(p: { lat: number; lon: number }) => setPoint(p)} center={mapCenter} zoom={14} />
               </div>
               <p className="px-3 py-2 text-[10.5px]">
                 {point
@@ -313,9 +343,12 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
           הפעל אפליקציה
         </button>
       ) : (
-        <button onClick={simulateIncoming} className="mt-auto bg-slate-800 text-white py-3 rounded-xl font-bold">
-          🔔 הדמיית קריאה נכנסת
-        </button>
+        <div className="mt-auto">
+          {simErr && <p className="text-xs text-emergency mb-2 text-center">{simErr}</p>}
+          <button onClick={simulateIncoming} className="w-full bg-slate-800 text-white py-3 rounded-xl font-bold">
+            🔔 הדמיית קריאה נכנסת
+          </button>
+        </div>
       )}
     </div>
   );
@@ -377,7 +410,7 @@ function AlertScreen({ responder, isChosen, routeKm, etaMin, accept, decline }: 
 }
 
 // ---------- מסך ניווט ----------
-function NavScreen({ from, to, route, offline, setOffline, routeKm, etaMin, isChosen, routeSource, onArrived }: any) {
+function NavScreen({ from, to, route, offline, setOffline, routeKm, etaMin, isChosen, routeSource, ackErr, onArrived }: any) {
   // התווית משקפת את מקור המסלול בפועל: 'ors' = שבילי אופניים אמיתיים, אחרת קו אווירי.
   // כך לא נטען "שבילי אופניים" כשבעצם צוייר קו ישר (חסר מפתח ORS או שהניתוב נכשל).
   const dist = `${routeKm} ק"מ${etaMin ? ` · ${etaMin} דק׳` : ''}`;
@@ -399,6 +432,9 @@ function NavScreen({ from, to, route, offline, setOffline, routeKm, etaMin, isCh
           {offline ? '📡 מצב LoRa' : '📶 סלולרי'}
         </button>
       </div>
+
+      {/* אזהרה אם עדכון המוקד נכשל */}
+      {ackErr && <div className="bg-red-100 text-red-800 text-xs px-3 py-1.5 text-center">{ackErr}</div>}
 
       {/* באנר גיבוי LoRa */}
       {offline && (

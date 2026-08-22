@@ -16,9 +16,22 @@ export interface CreateIncidentInput {
   meta?: Record<string, unknown>;     // מידע נוסף (למשל hikerId, hikerName)
 }
 
+// גבולות הרדיוס. הקלט מגיע מהלקוח, ובלי תקרה רדיוס של 999999999 היה מייצר
+// bounding-box שמכסה את העולם; רדיוס שלילי היה מייצר תיבה הפוכה שמחזירה "לא נמצא מתנדב"
+// בלי להסביר למה. שני הערכים נבחרו כטווח שיש לו משמעות מבצעית.
+export const MIN_RADIUS_M = 100;
+export const MAX_RADIUS_M = 50_000;
+
+export function clampRadius(value: number): number {
+  return Math.min(Math.max(Math.round(value), MIN_RADIUS_M), MAX_RADIUS_M);
+}
+
 export async function createIncident(input: CreateIncidentInput) {
   const { lat, lon, source = 'manual', meta = {} } = input;
-  const radius = typeof input.radiusMeters === 'number' ? input.radiusMeters : (await getSettings()).radiusMeters;
+  const requested = typeof input.radiusMeters === 'number' && Number.isFinite(input.radiusMeters)
+    ? input.radiusMeters
+    : (await getSettings()).radiusMeters;
+  const radius = clampRadius(requested);
 
   // שלב 1 — geo-fencing: שליפת מתנדבים ברדיוס (ממויין לפי מרחק).
   const nearby = await findNearby(lat, lon, radius);
@@ -64,6 +77,32 @@ export async function createIncident(input: CreateIncidentInput) {
   };
 
   // שלב 6 — שידור בזמן אמת לכל הלקוחות המחוברים (מפת המוקד, אפליקציית המתנדב).
-  emit('incident:new', payload);
+  // io.emit הוא שידור *לכל* מי שמחובר — כולל אפליקציית המטייל וכל דפדפן אנונימי.
+  // לכן המטען המשודר עובר צנזור: אין בו מספרי טלפון. מי שצריך אותם (המוקד)
+  // מקבל אותם בתשובת ה-HTTP, ורק אם הזדהה.
+  emit('incident:new', redactContact(payload));
   return payload;
+}
+
+// מסיר פרטי קשר ממטען האירוע. מחזיר אובייקט חדש — לא נוגע במקור.
+// שים לב לשלושת המקומות שבהם טלפון מסתתר במטען: המתנדב הנבחר, כל אחד מהמתנדבים
+// ברדיוס, ו-alertChannels.push.to (היעד שאליו "נשלחה" ההתראה) — הקל ביותר לפספס.
+export function redactContact<T extends Record<string, unknown>>(payload: T): T {
+  const strip = (n: Record<string, unknown> | null) =>
+    n ? { ...n, owner_phone: undefined } : n;
+
+  const channels = payload.alertChannels as { push?: Record<string, unknown> } | null | undefined;
+  const redactedChannels = channels
+    ? { ...channels, push: channels.push ? { ...channels.push, to: undefined } : channels.push }
+    : channels;
+
+  return {
+    ...payload,
+    hikerPhone: undefined,
+    chosen: strip(payload.chosen as Record<string, unknown> | null),
+    nearby: Array.isArray(payload.nearby)
+      ? (payload.nearby as Record<string, unknown>[]).map((n) => strip(n))
+      : payload.nearby,
+    alertChannels: redactedChannels,
+  } as T;
 }

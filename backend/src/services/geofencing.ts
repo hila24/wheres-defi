@@ -1,8 +1,22 @@
 // שירות ה-geo-fencing: בהינתן קריאת מצוקה, שולף את הדפיברילטורים הקרובים.
 // בונוס 2: pre-filter של bounding-box (מנצל אינדקס על lat/lon) לפני חישוב Haversine מדויק.
+//
+// חשוב לגבי סדר הפעולות: ה-bounding-box וה-Haversine ב-SQL עובדים על העמדה *הגולמית*
+// (מה שרשום בטבלה), אבל הדירוג הסופי והסינון לפי רדיוס נעשים על המיקום *המוערך* —
+// אותה נקודה שממנה נבנה מסלול ההגעה. אחרת המערכת בוחרת מתנדב לפי נקודה אחת
+// ומנווטת אותו מנקודה אחרת.
 import { query } from '../db/postgres.js';
-import { boundingBox } from './geo.js';
+import { boundingBox, haversineMeters } from './geo.js';
 import { estimatePosition, PositionEstimate } from './deadReckoning.js';
+
+// שולי ה-pre-filter: כמה המיקום המוערך יכול להתרחק מהעמדה הגולמית.
+// נגזר מקצב הציוצים (5 דקות) במהירות רכיבה (~15 קמ"ש) ועוד מרווח ביטחון.
+// בלי השולים האלה, מתנדב שההערכה שלו בתוך הרדיוס אבל העמדה הגולמית שלו מחוץ לתיבה — לא היה נבחן בכלל.
+const DRIFT_MARGIN_M = 1500;
+
+// תקרת מועמדים שנשלפים מה-DB לפני הסינון ב-JS. גבוהה מ-limit כדי שהסינון לפי
+// המיקום המוערך לא יישאר עם רשימה קטועה, ומוגבלת כדי שהשאילתה לא תגדל בלי גבול.
+const CANDIDATE_CAP = 200;
 
 export interface NearbyDefib {
   id: number;
@@ -16,14 +30,15 @@ export interface NearbyDefib {
   lat: number;              // עמדה גולמית אחרונה
   lon: number;
   alert_radius_m: number | null; // רדיוס אישי שהוגדר (NULL = ללא הגבלה אישית)
-  distance_m: number;       // מרחק אווירי ממקור המצוקה
+  distance_m: number;       // מרחק אווירי מהמיקום המוערך אל מקור המצוקה (זה שקובע את הדירוג)
+  raw_distance_m: number;   // מרחק מהעמדה הגולמית — לשקיפות, לא לדירוג
   estimate: PositionEstimate; // מיקום מוערך + אי-ודאות (dead-reckoning)
 }
 
-// שאילתת ה-geo-fencing. שים לב:
+// שאילתת ה-pre-filter. שים לב:
 //  1. ה-WHERE עם lat/lon BETWEEN הוא ה-pre-filter המנצל את האינדקסים (בונוס 2).
 //  2. distance_m מחושב ב-SQL עם נוסחת Haversine; ה-least/greatest מונעים שגיאת תחום ל-acos.
-//  3. מסננים distance_m <= radius בשכבה החיצונית (אי אפשר להשתמש ב-alias ישירות ב-WHERE).
+//  3. הסינון הסופי לפי הרדיוס נעשה ב-JS על המיקום המוערך (ראו הערה בראש הקובץ).
 const SQL = `
 SELECT * FROM (
   SELECT
@@ -41,10 +56,7 @@ SELECT * FROM (
     AND d.lat BETWEEN $3 AND $4
     AND d.lon BETWEEN $5 AND $6
 ) t
--- מסננים גם לפי הרדיוס הגלובלי ($7) וגם לפי הרדיוס האישי של המתנדב (אם הוגדר).
--- alert_radius_m = NULL פירושו שהמתנדב לא הגביל, ואז חל רק הרדיוס הגלובלי.
 WHERE t.distance_m <= $7
-  AND (t.alert_radius_m IS NULL OR t.distance_m <= t.alert_radius_m)
 ORDER BY t.distance_m ASC
 LIMIT $8;
 `;
@@ -73,36 +85,49 @@ export async function findNearby(
   radiusMeters: number,
   limit = 25
 ): Promise<NearbyDefib[]> {
-  const box = boundingBox(lat, lon, radiusMeters);
+  // התיבה מורווחת בשולי הסחיפה, אבל הסינון הסופי נשאר על הרדיוס המבוקש בלבד.
+  const searchRadius = radiusMeters + DRIFT_MARGIN_M;
+  const box = boundingBox(lat, lon, searchRadius);
   const rows = await query<Row>(SQL, [
-    lat, lon, box.minLat, box.maxLat, box.minLon, box.maxLon, radiusMeters, limit,
+    lat, lon, box.minLat, box.maxLat, box.minLon, box.maxLon, searchRadius, CANDIDATE_CAP,
   ]);
 
   const now = Date.now();
-  return rows.map((r) => ({
-    id: r.id,
-    label: r.label,
-    owner_first_name: r.owner_first_name,
-    owner_phone: r.owner_phone,
-    has_lora: r.has_lora,
-    battery_pct: r.battery_pct,
-    is_working: r.is_working,
-    last_transmission: r.last_transmission,
-    lat: r.lat,
-    lon: r.lon,
-    alert_radius_m: r.alert_radius_m,
-    distance_m: Math.round(r.distance_m),
-    // מחשבים הערכת מיקום + אי-ודאות לכל מכשיר (בונוס 1).
-    estimate: estimatePosition(
-      {
+  return rows
+    .map((r) => {
+      // מחשבים הערכת מיקום + אי-ודאות לכל מכשיר (בונוס 1).
+      const estimate = estimatePosition(
+        {
+          lat: r.lat,
+          lon: r.lon,
+          last_transmission: r.last_transmission,
+          track: r.track,
+          track_start: r.track_start,
+          track_speed_kmh: r.track_speed_kmh,
+        },
+        now
+      );
+      // המרחק הקובע הוא מהמיקום המוערך — משם ייבנה מסלול ההגעה.
+      const distance_m = Math.round(haversineMeters(lat, lon, estimate.lat, estimate.lon));
+      return {
+        id: r.id,
+        label: r.label,
+        owner_first_name: r.owner_first_name,
+        owner_phone: r.owner_phone,
+        has_lora: r.has_lora,
+        battery_pct: r.battery_pct,
+        is_working: r.is_working,
+        last_transmission: r.last_transmission,
         lat: r.lat,
         lon: r.lon,
-        last_transmission: r.last_transmission,
-        track: r.track,
-        track_start: r.track_start,
-        track_speed_kmh: r.track_speed_kmh,
-      },
-      now
-    ),
-  }));
+        alert_radius_m: r.alert_radius_m,
+        distance_m,
+        raw_distance_m: Math.round(r.distance_m),
+        estimate,
+      };
+    })
+    // גם הרדיוס הגלובלי וגם הרדיוס האישי של המתנדב (NULL = בלי הגבלה אישית).
+    .filter((d) => d.distance_m <= radiusMeters && (d.alert_radius_m === null || d.distance_m <= d.alert_radius_m))
+    .sort((a, b) => a.distance_m - b.distance_m)
+    .slice(0, limit);
 }

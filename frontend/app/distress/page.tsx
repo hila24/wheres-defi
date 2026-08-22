@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { io } from 'socket.io-client';
 import { api, API_BASE } from '@/lib/api';
+import { authFetch, refresh, getToken } from '@/lib/adminAuth';
 import type { Device, IncidentResult } from '@/components/DistressMap';
+import { formatAge } from '@/lib/format';
 
 // טוענים את המפה דינמית ובלי SSR — Leaflet ניגש ל-window שלא קיים בשרת.
 const DistressMap = dynamic(() => import('@/components/DistressMap'), {
@@ -17,11 +19,16 @@ export default function DistressPage() {
   const [pick, setPick] = useState<{ lat: number; lon: number } | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // האם המוקד מזוהה? רק אדמין מזוהה מקבל את מספרי הטלפון של המתנדבים.
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // טוען את כל הדפיברילטורים פעם אחת (רקע המפה).
   useEffect(() => {
-    api<Device[]>('/api/devices').then(setDevices).catch(() => {});
+    api<Device[]>('/api/devices').then(setDevices).catch((e: Error) => pushLog(`שגיאה בטעינת המכשירים: ${e.message}`));
   }, []);
+
+  // מנסים לשחזר הזדהות אדמין מה-refresh cookie. אם יש — האירועים יחזרו עם פרטי קשר.
+  useEffect(() => { refresh().then(setIsAdmin); }, []);
 
   // מתחבר ל-Socket.IO ומאזין לעדכוני זמן-אמת.
   useEffect(() => {
@@ -43,7 +50,11 @@ export default function DistressPage() {
     const loc = pick ?? { lat: 32.0853, lon: 34.7818 };
     setBusy(true);
     try {
-      const res = await api<IncidentResult>('/api/incidents', { method: 'POST', body: JSON.stringify(loc) });
+      // מזעיקים דרך authFetch כשיש טוקן: אותו אירוע בדיוק, אבל התשובה תכלול
+      // את מספר הטלפון של המתנדב הנבחר. בלי הזדהות השרת מצנזר אותו.
+      const res = getToken()
+        ? await authFetch<IncidentResult>('/api/incidents', { method: 'POST', body: JSON.stringify(loc) })
+        : await api<IncidentResult>('/api/incidents', { method: 'POST', body: JSON.stringify(loc) });
       setResult(res);
     } catch (e) {
       pushLog(`שגיאה: ${(e as Error).message}`);
@@ -58,7 +69,13 @@ export default function DistressPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">קריאת מצוקה — מפה חיה</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold">קריאת מצוקה — מפה חיה</h1>
+          <span className={`text-xs px-2 py-1 rounded-full ${isAdmin
+            ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+            {isAdmin ? 'מוקד מזוהה' : 'לא מזוהה — פרטי קשר מוסתרים'}
+          </span>
+        </div>
         <div className="flex items-center gap-3">
           <span className="text-sm text-slate-500">
             {pick ? `נבחר מיקום: ${pick.lat.toFixed(4)}, ${pick.lon.toFixed(4)}` : 'לחצו על המפה לבחירת מיקום המצוקה'}
@@ -82,7 +99,11 @@ export default function DistressPage() {
             <div className="bg-white rounded-xl shadow-sm p-4">
               <h2 className="font-bold text-lg mb-2">⭐ המתנדב הנבחר</h2>
               <p className="text-sm">שם: <b>{chosen.owner_first_name}</b></p>
-              <p className="text-sm">טלפון: {chosen.owner_phone}</p>
+              <p className="text-sm">
+                טלפון: {chosen.owner_phone ?? (
+                  <span className="text-slate-400">מוסתר — התחברו במסך האדמין כדי לראות</span>
+                )}
+              </p>
               <p className="text-sm">מרחק אווירי: {chosen.distance_m} מ׳</p>
               <p className="text-sm">{chosen.has_lora ? `LoRa · סוללה ${chosen.battery_pct ?? '—'}%` : 'ללא LoRa'}</p>
               {routeInfo && (
@@ -92,7 +113,7 @@ export default function DistressPage() {
                 </p>
               )}
               {chosen.estimate.estimated && (
-                <p className="text-xs text-amber-700 mt-2">⚠️ מיקום מוערך (dead-reckoning): שידור אחרון לפני {Math.round(chosen.estimate.ageSeconds / 60)} דק׳, אי-ודאות ±{chosen.estimate.uncertaintyMeters} מ׳</p>
+                <p className="text-xs text-amber-700 mt-2">⚠️ מיקום מוערך (dead-reckoning): שידור אחרון {formatAge(chosen.estimate.ageSeconds)}, אי-ודאות ±{chosen.estimate.uncertaintyMeters} מ׳</p>
               )}
             </div>
           ) : (

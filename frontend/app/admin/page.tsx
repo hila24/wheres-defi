@@ -87,7 +87,10 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 // ----- טאב אזעקות (כל האירועים, כולל SOS ממטיילים) -----
 function AlertsTab() {
   const [incidents, setIncidents] = useState<any[]>([]);
-  const reload = () => api<any[]>('/api/incidents').then(setIncidents).catch(() => {});
+  const [err, setErr] = useState('');
+  const reload = () => api<any[]>('/api/incidents')
+    .then((r) => { setIncidents(r); setErr(''); })
+    .catch((e: Error) => setErr(e.message));
   useEffect(() => {
     reload();
     // עדכון בזמן אמת: כל אירוע חדש (ידני או SOS ממטייל) נכנס מיד לרשימה.
@@ -99,6 +102,7 @@ function AlertsTab() {
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
       <div className="px-3 py-2 text-sm text-slate-500 border-b">סה"כ {incidents.length} אזעקות (מתעדכן בזמן אמת)</div>
+      {err && <p className="text-red-600 text-sm p-3 border-b">{err}</p>}
       <table className="w-full text-sm text-right">
         <thead className="bg-slate-100 text-slate-600">
           <tr><th className="p-2">זמן</th><th className="p-2">מקור</th><th className="p-2">מיקום</th><th className="p-2">מתנדבים</th><th className="p-2">סטטוס</th></tr>
@@ -123,17 +127,25 @@ function AlertsTab() {
 function CmsTab() {
   const [pages, setPages] = useState<MarketingDoc[]>([]);
   const [msg, setMsg] = useState('');
-  useEffect(() => { api<MarketingDoc[]>('/api/marketing').then(setPages).catch(() => {}); }, []);
+  const [err, setErr] = useState('');
+  useEffect(() => { api<MarketingDoc[]>('/api/marketing').then(setPages).catch((e: Error) => setErr(e.message)); }, []);
 
   async function save(p: MarketingDoc) {
-    await authFetch(`/api/marketing/${p.slug}`, { method: 'PUT', body: JSON.stringify({ title: p.title, body: p.body }) });
-    setMsg(`הדף "${p.slug}" נשמר ✓`);
+    try {
+      await authFetch(`/api/marketing/${p.slug}`, { method: 'PUT', body: JSON.stringify({ title: p.title, body: p.body }) });
+      setMsg(`הדף "${p.slug}" נשמר ✓`);
+      setErr('');
+    } catch (e) {
+      setErr((e as Error).message); // בלי זה, שמירה שנכשלה נראית כמו שמירה שלא נלחצה
+      return;
+    }
     setTimeout(() => setMsg(''), 2000);
   }
 
   return (
     <div className="space-y-4">
       {msg && <p className="text-green-600 text-sm">{msg}</p>}
+      {err && <p className="text-red-600 text-sm">{err}</p>}
       {pages.map((p, i) => (
         <div key={p.slug} className="bg-white rounded-xl p-4 shadow-sm space-y-2">
           <div className="text-xs text-slate-400">slug: {p.slug}</div>
@@ -149,17 +161,26 @@ function CmsTab() {
 // ----- טאב נרשמים -----
 function UsersTab() {
   const [users, setUsers] = useState<UserRow[]>([]);
-  const reload = () => authFetch<UserRow[]>('/api/devices/users').then(setUsers).catch(() => {});
+  const [err, setErr] = useState('');
+  const reload = () => authFetch<UserRow[]>('/api/devices/users')
+    .then((r) => { setUsers(r); setErr(''); })
+    .catch((e: Error) => setErr(e.message));
   useEffect(() => { reload(); }, []);
 
   async function del(id: number) {
     if (!confirm('למחוק נרשם זה (וכל מכשיריו)?')) return;
-    await authFetch(`/api/devices/user/${id}`, { method: 'DELETE' });
-    reload();
+    try {
+      await authFetch(`/api/devices/user/${id}`, { method: 'DELETE' });
+      setErr('');
+      reload();
+    } catch (e) {
+      setErr((e as Error).message); // מחיקה שנכשלה השאירה את השורה בטבלה בלי הסבר
+    }
   }
 
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      {err && <p className="text-red-600 text-sm p-3 border-b">{err}</p>}
       <table className="w-full text-sm text-right">
         <thead className="bg-slate-100 text-slate-600">
           <tr><th className="p-2">#</th><th className="p-2">שם</th><th className="p-2">טלפון</th><th className="p-2">קטגוריה</th><th className="p-2"></th></tr>
@@ -183,16 +204,25 @@ function UsersTab() {
 // ----- טאב מכשירים -----
 function DevicesTab() {
   const [devices, setDevices] = useState<DeviceRow[]>([]);
-  const reload = () => api<DeviceRow[]>('/api/devices').then(setDevices).catch(() => {});
+  const [err, setErr] = useState('');
+  const reload = () => api<DeviceRow[]>('/api/devices')
+    .then((r) => { setDevices(r); setErr(''); })
+    .catch((e: Error) => setErr(e.message));
   useEffect(() => { reload(); }, []);
 
   async function toggle(d: DeviceRow) {
-    await authFetch(`/api/devices/${d.id}`, { method: 'PATCH', body: JSON.stringify({ is_working: !d.is_working }) });
-    reload();
+    try {
+      await authFetch(`/api/devices/${d.id}`, { method: 'PATCH', body: JSON.stringify({ is_working: !d.is_working }) });
+      setErr('');
+      reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   }
 
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      {err && <p className="text-red-600 text-sm p-3 border-b">{err}</p>}
       <table className="w-full text-sm text-right">
         <thead className="bg-slate-100 text-slate-600">
           <tr><th className="p-2">#</th><th className="p-2">בעלים</th><th className="p-2">LoRa</th><th className="p-2">סוללה</th><th className="p-2">תקין</th></tr>
@@ -217,21 +247,38 @@ function DevicesTab() {
 function SimulatorTab() {
   const [radius, setRadius] = useState(3000);
   const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
   const [chirp, setChirp] = useState({ defibId: 1, battery_pct: 15 });
   useEffect(() => { api<{ radiusMeters: number }>('/api/simulator/settings').then((s) => setRadius(s.radiusMeters)).catch(() => {}); }, []);
 
+  function flash(m: string) { setErr(''); setMsg(m); setTimeout(() => setMsg(''), 3000); }
+
   async function saveRadius() {
-    await authFetch('/api/simulator/settings', { method: 'PUT', body: JSON.stringify({ radiusMeters: radius }) });
-    setMsg(`רדיוס עודכן ל-${radius} מ׳ ✓`); setTimeout(() => setMsg(''), 2000);
+    try {
+      const saved = await authFetch<{ radiusMeters: number }>('/api/simulator/settings', {
+        method: 'PUT', body: JSON.stringify({ radiusMeters: radius }),
+      });
+      // מציגים את מה שהשרת *באמת* שמר — הוא מצמיד לתחום חוקי, ויכול להחזיר ערך אחר.
+      setRadius(saved.radiusMeters);
+      flash(`רדיוס עודכן ל-${saved.radiusMeters} מ׳ ✓`);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   }
   async function sendChirp() {
-    await api('/api/simulator/telemetry', { method: 'POST', body: JSON.stringify(chirp) });
-    setMsg(`ציוץ LoRa נשלח למכשיר #${chirp.defibId} (סוללה ${chirp.battery_pct}%) ✓`); setTimeout(() => setMsg(''), 3000);
+    // authFetch (ולא api): הזרקת ציוץ משנה מיקום וסוללה של מכשיר אמיתי, ולכן הנתיב מוגן אדמין.
+    try {
+      await authFetch('/api/simulator/telemetry', { method: 'POST', body: JSON.stringify(chirp) });
+      flash(`ציוץ LoRa נשלח למכשיר #${chirp.defibId} (סוללה ${chirp.battery_pct}%) ✓`);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   }
 
   return (
     <div className="space-y-4">
       {msg && <p className="text-green-600 text-sm">{msg}</p>}
+      {err && <p className="text-red-600 text-sm">{err}</p>}
       <div className="bg-white rounded-xl p-4 shadow-sm space-y-2">
         <h3 className="font-bold">רדיוס ה-Geo-fencing (מטרים)</h3>
         <p className="text-xs text-slate-500">הרדיוס לפיו נדגמים מתנדבים סביב קריאת מצוקה.</p>

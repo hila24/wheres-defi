@@ -28,6 +28,61 @@ export function boundingBox(lat: number, lon: number, radiusMeters: number) {
   };
 }
 
+// אורך מסלול מלא (מטרים) — סכום כל הקטעים.
+export function pathLengthMeters(path: { lat: number; lon: number }[]): number {
+  let total = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    total += haversineMeters(path[i].lat, path[i].lon, path[i + 1].lat, path[i + 1].lon);
+  }
+  return total;
+}
+
+// היטל נקודה על המסלול: מחזיר כמה מטרים לאורך המסלול נמצאת הנקודה הקרובה ביותר לנקודה הנתונה,
+// וכמה היא רחוקה ממנו בקו אווירי. זו נקודת העיגון של ה-dead-reckoning: מהמיקום הידוע האחרון
+// ממשיכים קדימה, במקום לחשב מחדש מתחילת המסלול (מה שהיה זורק כל צ'ק-אין וכל ציוץ).
+// החישוב מקומי (עד קילומטרים בודדים), ולכן מותר לעבוד במטרים על מישור מקומי.
+export function projectOntoPath(
+  path: { lat: number; lon: number }[],
+  point: { lat: number; lon: number }
+): { distanceAlong: number; offTrackMeters: number } {
+  if (path.length === 0) return { distanceAlong: 0, offTrackMeters: 0 };
+  if (path.length === 1) {
+    return { distanceAlong: 0, offTrackMeters: haversineMeters(path[0].lat, path[0].lon, point.lat, point.lon) };
+  }
+
+  // המרה למטרים סביב הנקודה הנבדקת (x=מזרח, y=צפון).
+  const mPerDegLon = M_PER_DEG_LAT * Math.cos(toRad(point.lat));
+  const toXY = (p: { lat: number; lon: number }) => ({
+    x: (p.lon - point.lon) * mPerDegLon,
+    y: (p.lat - point.lat) * M_PER_DEG_LAT,
+  });
+
+  const target = { x: 0, y: 0 }; // הנקודה עצמה היא הראשית
+  let best = { distanceAlong: 0, offTrackMeters: Infinity };
+  let travelled = 0;
+
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = toXY(path[i]);
+    const b = toXY(path[i + 1]);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const segLen = Math.hypot(dx, dy);
+    if (segLen === 0) continue;
+
+    // t = מיקום ההיטל על הקטע, מוגבל ל-[0,1] כדי להישאר בתוך הקטע.
+    const tRaw = ((target.x - a.x) * dx + (target.y - a.y) * dy) / (segLen * segLen);
+    const t = Math.min(1, Math.max(0, tRaw));
+    const off = Math.hypot(a.x + dx * t - target.x, a.y + dy * t - target.y);
+
+    if (off < best.offTrackMeters) {
+      best = { distanceAlong: travelled + segLen * t, offTrackMeters: off };
+    }
+    travelled += segLen;
+  }
+
+  return best;
+}
+
 // נקודה על מסלול (polyline) במרחק מצטבר נתון — הלב של ה-dead-reckoning (בונוס 1).
 // "הולכים" לאורך קטעי המסלול עד שהמרחק המצטבר מגיע ל-distanceMeters, ואז מיישרים
 // בתוך הקטע האחרון. אם המרחק עולה על אורך המסלול — מחזירים את נקודת הסיום.

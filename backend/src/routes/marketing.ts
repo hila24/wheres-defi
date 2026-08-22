@@ -3,24 +3,26 @@
 import { Router } from 'express';
 import { getDb, collections } from '../db/mongo.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { ah } from '../middleware/asyncHandler.js';
 
 export const marketingRouter = Router();
 
-// GET /api/marketing/:slug — מחזיר את תוכן הדף לפי מזהה (למשל 'home', 'buy', 'maintain').
-marketingRouter.get('/:slug', async (req, res) => {
+// GET /api/marketing — כל הדפים (למסך האדמין).
+// חייב להיות מוגדר לפני '/:slug', אחרת '/' לא היה מגיע לכאן.
+marketingRouter.get('/', ah(async (_req, res) => {
+  const docs = await getDb().collection(collections.marketing).find({}).toArray();
+  res.json(docs);
+}));
+
+// GET /api/marketing/:slug — מחזיר את תוכן הדף לפי מזהה (למשל 'home_cta', 'buy', 'maintain').
+marketingRouter.get('/:slug', ah(async (req, res) => {
   const doc = await getDb().collection(collections.marketing).findOne({ slug: req.params.slug });
   // אם הדף לא נמצא — מחזירים אובייקט ריק כדי שה-frontend לא ייפול.
   res.json(doc ?? { slug: req.params.slug, title: '', body: '' });
-});
-
-// GET /api/marketing — כל הדפים (למסך האדמין).
-marketingRouter.get('/', async (_req, res) => {
-  const docs = await getDb().collection(collections.marketing).find({}).toArray();
-  res.json(docs);
-});
+}));
 
 // PUT /api/marketing/:slug — יצירה/עדכון תוכן דף (מוגן אדמין, upsert).
-marketingRouter.put('/:slug', requireAdmin, async (req, res) => {
+marketingRouter.put('/:slug', requireAdmin, ah(async (req, res) => {
   const { title, body } = req.body ?? {};
   await getDb()
     .collection(collections.marketing)
@@ -30,4 +32,4 @@ marketingRouter.put('/:slug', requireAdmin, async (req, res) => {
       { upsert: true }
     );
   res.json({ ok: true });
-});
+}));
