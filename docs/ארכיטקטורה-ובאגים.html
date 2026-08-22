@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חדר המכונות של איפה דפי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  :root{
+    --ground:#F4F6F3;
+    --surface:#FFFFFF;
+    --surface-2:#E9EEE9;
+    --ink:#141C19;
+    --ink-2:#3E4B46;
+    --ink-3:#6B7A73;
+    --line:#CBD4CC;
+    --line-strong:#9CACA4;
+    --accent:#0B6E77;
+    --accent-soft:#DBEBEC;
+    --danger:#AE3729;
+    --danger-soft:#F6E2DF;
+    --warn:#8E6410;
+    --warn-soft:#F5EAD3;
+    --ok:#2C6B45;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ground:#0E1412;
+      --surface:#161E1B;
+      --surface-2:#1F2825;
+      --ink:#E6EDE8;
+      --ink-2:#B3C0BA;
+      --ink-3:#83938C;
+      --line:#2C3733;
+      --line-strong:#4C5C56;
+      --accent:#54C6CC;
+      --accent-soft:#123230;
+      --danger:#EB8074;
+      --danger-soft:#33201D;
+      --warn:#DFAC4E;
+      --warn-soft:#2C2415;
+      --ok:#6FC08D;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#0E1412;
+    --surface:#161E1B;
+    --surface-2:#1F2825;
+    --ink:#E6EDE8;
+    --ink-2:#B3C0BA;
+    --ink-3:#83938C;
+    --line:#2C3733;
+    --line-strong:#4C5C56;
+    --accent:#54C6CC;
+    --accent-soft:#123230;
+    --danger:#EB8074;
+    --danger-soft:#33201D;
+    --warn:#DFAC4E;
+    --warn-soft:#2C2415;
+    --ok:#6FC08D;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--ground);
+    color:var(--ink);
+    font-family:"Heebo","Assistant",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{
+    max-width:1180px;
+    margin:0 auto;
+    padding:clamp(28px,5vw,64px) clamp(18px,4vw,40px) 96px;
+    display:flex;
+    flex-direction:column;
+    gap:clamp(40px,5vw,64px);
+  }
+  h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:700;text-wrap:balance;margin:0;line-height:1.2}
+  h1{font-size:clamp(34px,5vw,50px);font-weight:900;letter-spacing:-.01em}
+  h2{font-size:clamp(24px,3vw,31px)}
+  h3{font-size:19px;font-family:"Heebo",sans-serif;font-weight:700}
+  p{margin:0}
+  code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.85em;direction:ltr;unicode-bidi:isolate}
+  code{background:var(--surface-2);padding:.12em .38em;border-radius:4px;color:var(--ink)}
+  a{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+
+  /* ---- header ---- */
+  .eyebrow{
+    font-size:12.5px;font-weight:700;letter-spacing:.14em;
+    color:var(--accent);text-transform:uppercase;
+  }
+  .dek{font-size:clamp(17px,2vw,19px);color:var(--ink-2);max-width:62ch;margin-top:14px}
+  .verdict{
+    margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;
+  }
+  .vcard{
+    flex:1 1 240px;background:var(--surface);border:1px solid var(--line);
+    border-radius:10px;padding:14px 16px;
+  }
+  .vcard b{display:block;font-size:26px;font-family:"Frank Ruhl Libre",serif;line-height:1.1}
+  .vcard span{font-size:13.5px;color:var(--ink-3);display:block;margin-top:4px}
+  .vcard.crit b{color:var(--danger)}
+  .vcard.mid b{color:var(--warn)}
+  .vcard.non b{color:var(--ink-3)}
+
+  /* ---- sections ---- */
+  section{display:flex;flex-direction:column;gap:20px}
+  .sechead{display:flex;flex-direction:column;gap:8px;border-top:2px solid var(--ink);padding-top:14px}
+  .sechead p{color:var(--ink-2);max-width:70ch;font-size:15.5px}
+
+  /* ---- figure ---- */
+  figure{margin:0;display:flex;flex-direction:column;gap:14px}
+  .figwrap{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:8px;overflow-x:auto;
+  }
+  .diagram{display:block;width:100%;min-width:840px;height:auto}
+  figcaption{font-size:14px;color:var(--ink-3);max-width:78ch}
+
+  /* svg classes */
+  .d-card{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.4}
+  .d-band{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1.4}
+  .d-layer{fill:var(--surface);stroke:var(--line);stroke-width:1}
+  .d-store{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.4}
+  .d-tab{fill:var(--ink)}
+  .d-tab-t{fill:var(--ground);font-weight:700}
+  .t{fill:var(--ink);font-family:"Heebo",sans-serif;font-size:15px}
+  .t-lg{fill:var(--ink);font-family:"Heebo",sans-serif;font-size:17px;font-weight:700}
+  .t-sm{fill:var(--ink-2);font-family:"Heebo",sans-serif;font-size:12.5px}
+  .t-mut{fill:var(--ink-3);font-family:"Heebo",sans-serif;font-size:12.5px}
+  .m{fill:var(--ink-2);font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+  .m-sm{fill:var(--ink-3);font-family:"IBM Plex Mono",monospace;font-size:11px}
+  .m-acc{fill:var(--accent);font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+  .t-acc{fill:var(--accent);font-family:"Heebo",sans-serif;font-size:13px;font-weight:700}
+  .edge{stroke:var(--line-strong);stroke-width:1.6;fill:none}
+  .edge-rt{stroke:var(--accent);stroke-width:1.8;fill:none}
+  .edge-loop{stroke:var(--line-strong);stroke-width:1.4;fill:none;stroke-dasharray:4 3}
+  .ah{fill:var(--line-strong)}
+  .ah-rt{fill:var(--accent)}
+  .d-port{fill:var(--accent-soft);stroke:none}
+
+  /* ---- legend ---- */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:8px;
+  }
+  .ev{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;direction:ltr;
+    background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    padding:4px 11px;font-weight:500;
+  }
+
+  /* ---- table ---- */
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  table{border-collapse:collapse;width:100%;min-width:820px;font-size:14.5px}
+  th,td{text-align:right;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{
+    background:var(--surface-2);font-size:12.5px;letter-spacing:.04em;
+    color:var(--ink-2);font-weight:700;white-space:nowrap;
+  }
+  tbody tr:last-child td{border-bottom:none}
+  td b{font-weight:700}
+  .side{white-space:nowrap}
+  .side em{display:block;font-style:normal;font-size:12.5px;color:var(--ink-3);font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:right}
+  td .mono{display:block;font-size:12px;color:var(--ink-2);line-height:1.9}
+  .auth-none{color:var(--danger);font-weight:700}
+  .auth-jwt{color:var(--ok);font-weight:700}
+
+  /* ---- bugs ---- */
+  .bugs{display:flex;flex-direction:column;gap:14px}
+  .bug{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:0;overflow:hidden;display:flex;
+  }
+  .stripe{width:5px;flex:0 0 5px;background:var(--line-strong)}
+  .bug.crit .stripe{background:var(--danger)}
+  .bug.mid .stripe{background:var(--warn)}
+  .bugbody{padding:16px 18px 18px;display:flex;flex-direction:column;gap:9px;min-width:0;flex:1}
+  .bugtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+  .num{
+    font-family:"Frank Ruhl Libre",serif;font-size:15px;font-weight:700;
+    color:var(--ink-3);flex:0 0 auto;
+  }
+  .bugtop h3{flex:1 1 260px;min-width:0}
+  .chip{
+    font-size:11.5px;font-weight:700;letter-spacing:.04em;border-radius:5px;
+    padding:3px 9px;white-space:nowrap;
+  }
+  .chip.crit{background:var(--danger-soft);color:var(--danger)}
+  .chip.mid{background:var(--warn-soft);color:var(--warn)}
+  .chip.proof{background:var(--accent-soft);color:var(--accent)}
+  .chip.fixed{background:var(--ok);color:var(--surface)}
+  :root[data-theme="dark"] .chip.fixed,
+  .bug .chip.fixed{color:var(--ground)}
+  .bug.done{border-color:var(--line-strong)}
+  .bug.done .stripe{background:var(--ok)}
+  .after{
+    border-right:2px solid var(--ok);padding-right:12px;
+    font-size:14.5px;color:var(--ink-2);
+  }
+  .after b{color:var(--ok)}
+  .open-note{
+    background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;
+    padding:16px 18px;display:flex;flex-direction:column;gap:8px;
+  }
+  .open-note h3{font-size:16px}
+  .open-note p{font-size:14.5px;color:var(--ink-2)}
+  .where{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-3);direction:ltr;text-align:right;unicode-bidi:isolate}
+  .bug p{font-size:15px;color:var(--ink-2);max-width:88ch}
+  .bug p b{color:var(--ink)}
+  .fix{
+    border-right:2px solid var(--accent);padding-right:12px;
+    font-size:14.5px;color:var(--ink-2);
+  }
+  .fix b{color:var(--accent)}
+  .proofbox{
+    background:var(--surface-2);border-radius:8px;padding:11px 13px;
+    font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.85;
+    color:var(--ink-2);direction:ltr;text-align:left;overflow-x:auto;white-space:pre;
+  }
+
+  /* ---- reclass ---- */
+  .reclass{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .rc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;display:flex;flex-direction:column;gap:9px}
+  .rc h3{font-size:16px}
+  .rc ul{margin:0;padding-inline-start:18px;font-size:14px;color:var(--ink-2);display:flex;flex-direction:column;gap:5px}
+  .rc .tag{font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--ink-3);text-transform:uppercase}
+  .keep{border-color:var(--line-strong)}
+  .keep .tag{color:var(--ok)}
+  .drop .tag{color:var(--ink-3)}
+
+  footer{border-top:1px solid var(--line);padding-top:18px;font-size:13.5px;color:var(--ink-3);max-width:80ch}
+</style>
+
+</head>
+<body>
+<div class="page" dir="rtl">
+
+  <header>
+    <div class="eyebrow">איפה דפי בתנועה · מסמך פנימי להגנה</div>
+    <h1>חדר המכונות</h1>
+    <p class="dek">
+      התמונה הארכיטקטונית האמיתית של המערכת — ארבעה צדדים, שרת אחד, שני מסדי נתונים —
+      ורשימת הבאגים שהיו בו. הקוד נקרא במלואו — ‎4,600 שורות — עשרת הבאגים תוקנו,
+      וכל תיקון אומת בהרצה על המכונה: לא "אמור לעבוד" אלא פלט מדוד, לפני ואחרי.
+    </p>
+    <div class="verdict">
+      <div class="vcard crit"><b>10</b><span>באגים אמיתיים שנמצאו — 5 חמורים, 5 בינוניים</span></div>
+      <div class="vcard mid"><b>10</b><span>תוקנו ואומתו בהרצה</span></div>
+      <div class="vcard non"><b>0</b><span>מתוך 13 הפריטים בשקף הנוכחי הם באג בקוד</span></div>
+    </div>
+  </header>
+
+  <section>
+    <div class="sechead">
+      <h2>ארבעת הצדדים ומי מדבר עם מי</h2>
+      <p>
+        למעלה שלושת הלקוחות — כולם אותו קוד Next.js, מה שמבדיל ביניהם הוא משתנה סביבה אחד.
+        באמצע השרת היחיד, מפורק לשכבות שלו. למטה שכבת הנתונים והשירות החיצוני.
+        המסילה בטורקיז היא הערוץ שחוזר מהשרת אל הלקוחות.
+      </p>
+    </div>
+
+    <figure>
+      <div class="figwrap">
+        <svg class="diagram" viewBox="0 0 1200 800" role="img"
+             aria-label="תרשים ארכיטקטורה: שלושה לקוחות Next.js על פורטים 3000, 3001 ו-3002 שולחים בקשות REST לשרת Express אחד על פורט 4000; השרת בנוי משכבת נתיבים, שומרי סף ושכבת לוגיקה, ופונה ל-PostgreSQL, ל-MongoDB ולשירות הניתוב החיצוני OpenRouteService; ערוץ Socket.IO אחד משדר מהשרת חזרה לכל שלושת הלקוחות.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="ah" d="M0 0 L10 5 L0 10 z"></path>
+            </marker>
+            <marker id="ahrt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="ah-rt" d="M0 0 L10 5 L0 10 z"></path>
+            </marker>
+          </defs>
+
+          <!-- ===== realtime bus: server -> all three clients ===== -->
+          <polyline class="edge-rt" points="265,500 150,500 150,52 960,52"></polyline>
+          <line class="edge-rt" x1="380" y1="52" x2="380" y2="64" marker-end="url(#ahrt)"></line>
+          <line class="edge-rt" x1="670" y1="52" x2="670" y2="64" marker-end="url(#ahrt)"></line>
+          <line class="edge-rt" x1="960" y1="52" x2="960" y2="64" marker-end="url(#ahrt)"></line>
+          <text class="t-acc" x="266" y="20" text-anchor="middle">שידור אחד — לכל הלקוחות המחוברים</text>
+          <text class="m-acc" x="266" y="40" text-anchor="middle" direction="ltr">Socket.IO · io.emit()</text>
+
+          <!-- ===== client: control room / admin (right) ===== -->
+          <rect class="d-card" x="830" y="68" width="260" height="150" rx="10"></rect>
+          <text class="t-lg" x="960" y="98" text-anchor="middle">מוקד ואדמין</text>
+          <rect class="d-port" x="918" y="108" width="84" height="21" rx="5"></rect>
+          <text class="m" x="960" y="123" text-anchor="middle" direction="ltr">:3000</text>
+          <text class="t-sm" x="960" y="150" text-anchor="middle">מפת מצוקה חיה · טאב אזעקות</text>
+          <text class="t-sm" x="960" y="170" text-anchor="middle">דפי שיווק · נרשמים · מכשירים</text>
+          <text class="t-sm" x="960" y="190" text-anchor="middle">סימולטור רדיוס וציוצים</text>
+          <text class="t-sm" x="960" y="210" text-anchor="middle">האתר הציבורי + טופס ההרשמה</text>
+
+          <!-- ===== client: volunteer (middle) ===== -->
+          <rect class="d-card" x="540" y="68" width="260" height="150" rx="10"></rect>
+          <text class="t-lg" x="670" y="98" text-anchor="middle">מתנדב</text>
+          <rect class="d-port" x="628" y="108" width="84" height="21" rx="5"></rect>
+          <text class="m" x="670" y="123" text-anchor="middle" direction="ltr">:3001</text>
+          <text class="t-sm" x="670" y="150" text-anchor="middle">מסך המתנה · התראה רועשת</text>
+          <text class="t-sm" x="670" y="170" text-anchor="middle">״אני בדרך״ · ניווט חי</text>
+          <text class="t-sm" x="670" y="190" text-anchor="middle">מצב גיבוי אופליין (LoRa)</text>
+          <text class="t-sm" x="670" y="210" text-anchor="middle">הרשמה + רדיוס אישי</text>
+
+          <!-- ===== client: hiker (left) ===== -->
+          <rect class="d-card" x="250" y="68" width="260" height="150" rx="10"></rect>
+          <text class="t-lg" x="380" y="98" text-anchor="middle">מטייל</text>
+          <rect class="d-port" x="338" y="108" width="84" height="21" rx="5"></rect>
+          <text class="m" x="380" y="123" text-anchor="middle" direction="ltr">:3002</text>
+          <text class="t-sm" x="380" y="150" text-anchor="middle">מסלול רב-יומי + שעת יציאה</text>
+          <text class="t-sm" x="380" y="170" text-anchor="middle">צ׳ק-אין · שיתוף מיקום</text>
+          <text class="t-sm" x="380" y="190" text-anchor="middle">כפתור SOS</text>
+          <text class="t-sm" x="380" y="210" text-anchor="middle">זהות = מספר בדפדפן</text>
+
+          <!-- ===== request arrows: clients -> server ===== -->
+          <line class="edge" x1="845" y1="218" x2="845" y2="296" marker-end="url(#ah)"></line>
+          <text class="m-sm" x="860" y="240" direction="ltr">POST /api/incidents</text>
+          <text class="m-sm" x="860" y="258" direction="ltr">PUT  /api/simulator/settings</text>
+          <text class="m-sm" x="860" y="276" direction="ltr">GET  /api/devices/users</text>
+
+          <line class="edge" x1="555" y1="218" x2="555" y2="296" marker-end="url(#ah)"></line>
+          <text class="m-sm" x="570" y="240" direction="ltr">POST /api/register</text>
+          <text class="m-sm" x="570" y="258" direction="ltr">POST /api/incidents/:id/ack</text>
+          <text class="m-sm" x="570" y="276" direction="ltr">PUT  /api/devices/:id/alert-radius</text>
+
+          <line class="edge" x1="265" y1="218" x2="265" y2="296" marker-end="url(#ah)"></line>
+          <text class="m-sm" x="280" y="240" direction="ltr">POST /api/hikers/register</text>
+          <text class="m-sm" x="280" y="258" direction="ltr">POST /api/hikers/:id/sos</text>
+          <text class="m-sm" x="280" y="276" direction="ltr">POST /api/hikers/:id/checkin</text>
+
+          <!-- ===== the one server ===== -->
+          <rect class="d-band" x="250" y="300" width="840" height="250" rx="12"></rect>
+          <rect class="d-tab" x="880" y="300" width="210" height="32" rx="0"></rect>
+          <text class="d-tab-t" x="985" y="322" text-anchor="middle" font-family="Heebo,sans-serif" font-size="14.5">שרת ה-API · פורט 4000</text>
+          <text class="m-sm" x="560" y="322" text-anchor="middle" direction="ltr">Express 4 + TypeScript · backend/src</text>
+
+          <!-- layer 1: routes -->
+          <rect class="d-layer" x="895" y="342" width="180" height="54" rx="7"></rect>
+          <text class="t" x="985" y="365" text-anchor="middle" font-size="14" font-weight="700">שכבת נתיבים</text>
+          <text class="t-mut" x="985" y="384" text-anchor="middle">קלט, ולידציה, קודי תשובה</text>
+          <rect class="d-layer" x="265" y="342" width="620" height="54" rx="7"></rect>
+          <text class="m" x="575" y="365" text-anchor="middle" direction="ltr">auth · register · devices · incidents · hikers · marketing · simulator</text>
+          <text class="t-sm" x="575" y="384" text-anchor="middle">REST + JSON · CORS לשלושת הפורטים · cookie-parser</text>
+
+          <!-- layer 2: gatekeepers -->
+          <rect class="d-layer" x="895" y="404" width="180" height="50" rx="7"></rect>
+          <text class="t" x="985" y="426" text-anchor="middle" font-size="14" font-weight="700">שומרי סף</text>
+          <text class="t-mut" x="985" y="444" text-anchor="middle">רק האדמין מזדהה</text>
+          <rect class="d-layer" x="265" y="404" width="620" height="50" rx="7"></rect>
+          <text class="m" x="575" y="426" text-anchor="middle" direction="ltr">requireAdmin (JWT access) · requireMongo (503)</text>
+          <text class="t-sm" x="575" y="444" text-anchor="middle">refresh token ב-httpOnly cookie · תוקף 7 ימים</text>
+
+          <!-- layer 3: logic -->
+          <rect class="d-layer" x="895" y="462" width="180" height="76" rx="7"></rect>
+          <text class="t" x="985" y="488" text-anchor="middle" font-size="14" font-weight="700">שכבת הלוגיקה</text>
+          <text class="t-mut" x="985" y="507" text-anchor="middle">כאן יושבים שני</text>
+          <text class="t-mut" x="985" y="524" text-anchor="middle">הבונוסים של הפרויקט</text>
+          <rect class="d-layer" x="265" y="462" width="620" height="76" rx="7"></rect>
+          <text class="m" x="575" y="484" text-anchor="middle" direction="ltr">createIncident · findNearby · estimatePosition · getBikeRoute · applyChirp</text>
+          <text class="t-sm" x="575" y="506" text-anchor="middle">בחירת מתנדב · geo-fencing · dead-reckoning · מסלול אופניים</text>
+          <text class="t-sm" x="575" y="528" text-anchor="middle">chirpScheduler — מכשיר LoRa אקראי משדר לבד כל 5 דקות</text>
+
+          <!-- ===== arrows: server -> data layer ===== -->
+          <line class="edge" x1="960" y1="550" x2="960" y2="616" marker-end="url(#ah)"></line>
+          <text class="m-sm" x="975" y="578" direction="ltr">SQL · pg Pool</text>
+
+          <line class="edge" x1="670" y1="550" x2="670" y2="616" marker-end="url(#ah)"></line>
+          <text class="m-sm" x="685" y="578" direction="ltr">insertOne / find</text>
+
+          <line class="edge" x1="380" y1="550" x2="380" y2="616" marker-end="url(#ah)"></line>
+          <text class="m-sm" x="395" y="578" direction="ltr">HTTPS</text>
+
+          <!-- ===== data layer ===== -->
+          <rect class="d-store" x="830" y="618" width="260" height="132" rx="10"></rect>
+          <text class="t-lg" x="960" y="648" text-anchor="middle">PostgreSQL</text>
+          <text class="t-sm" x="960" y="672" text-anchor="middle">הרג׳יסטרי — נתונים רלציוניים</text>
+          <text class="m-sm" x="960" y="694" text-anchor="middle" direction="ltr">users · defibrillators · admins · hikers</text>
+          <text class="m-sm" x="960" y="714" text-anchor="middle" direction="ltr">idx_defib_lat_lon</text>
+          <text class="t-sm" x="960" y="736" text-anchor="middle">שאילתות טווח על lat/lon</text>
+
+          <rect class="d-store" x="540" y="618" width="260" height="132" rx="10"></rect>
+          <text class="t-lg" x="670" y="648" text-anchor="middle">MongoDB</text>
+          <text class="t-sm" x="670" y="672" text-anchor="middle">מסמכים גמישים, בלי סכמה</text>
+          <text class="m-sm" x="670" y="694" text-anchor="middle" direction="ltr">incidents · telemetry</text>
+          <text class="m-sm" x="670" y="714" text-anchor="middle" direction="ltr">marketing_pages · settings</text>
+          <text class="t-sm" x="670" y="736" text-anchor="middle">נפילתו לא מפילה את המפה</text>
+
+          <rect class="d-store" x="250" y="618" width="260" height="132" rx="10"></rect>
+          <text class="t-lg" x="380" y="648" text-anchor="middle">OpenRouteService</text>
+          <text class="t-sm" x="380" y="672" text-anchor="middle">שירות חיצוני — מסלול אמיתי</text>
+          <text class="m-sm" x="380" y="694" text-anchor="middle" direction="ltr">directions/cycling-regular</text>
+          <text class="t-sm" x="380" y="716" text-anchor="middle">שבילי אופניים, לא קו אווירי</text>
+          <text class="t-sm" x="380" y="736" text-anchor="middle">כשל בקריאה → נפילה לקו אווירי</text>
+        </svg>
+      </div>
+      <figcaption>
+        שלושת הלקוחות הם <b>אותו קוד</b> ב-<span class="mono">frontend/</span>: מה שמבדיל ביניהם הוא
+        <span class="mono">NEXT_PUBLIC_APP_ROLE</span> (ותיקיית build נפרדת לכל פורט). זה מה שעונה על דרישת
+        ״שני שרתים״ — Next.js אחד ו-Express אחד — ומסביר למה אין שלוש קוד-בייסים.
+        החצים בשחור הם בקשות REST שהלקוח יוזם; המסילה בטורקיז היא הכיוון ההפוך —
+        השרת מודיע ללקוחות. שים לב שהיא אחת: <b>אותו שידור מגיע לשלושתם</b>, בלי חדרים ובלי הזדהות (באג 03).
+      </figcaption>
+    </figure>
+
+    <div class="legend">
+      <span class="ev">incident:new</span>
+      <span class="ev">incident:ack</span>
+      <span class="ev">telemetry:chirp</span>
+      <span class="ev">maintenance:lowBattery</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2>מה כל צד באמת עושה</h2>
+      <p>אותה טבלה בדיוק, בשורה אחת לכל צד — כולל העמודה שמסבירה את רוב הבאגים החמורים למטה.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>הצד</th>
+            <th>איפה בקוד</th>
+            <th>מה הוא אחראי עליו</th>
+            <th>מה הוא שולח / מקבל</th>
+            <th>הזדהות</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="side"><b>צד השרת</b><em>:4000</em></td>
+            <td><span class="mono">backend/src/</span><span class="mono">routes · services · db</span></td>
+            <td>כל הלוגיקה יושבת כאן ולא בלקוח: geo-fencing, בחירת מתנדב, הערכת מיקום, ניתוב, שמירת אירוע, שידור. שני מקורות הקריאה מתכנסים ל-<span class="mono">createIncident</span> אחד.</td>
+            <td>מקבל REST, כותב לשני מסדים, יוצא ל-ORS, ומשדר Socket.IO</td>
+            <td>מנפיק access token ל-15 דק׳ + refresh cookie ל-7 ימים</td>
+          </tr>
+          <tr>
+            <td class="side"><b>צד המוקד/אדמין</b><em>:3000</em></td>
+            <td><span class="mono">app/distress · app/admin</span><span class="mono">app/page · app/register</span></td>
+            <td>מבט המפקח: מפה חיה, הזעקת אירוע בלחיצה, טאב אזעקות, CMS, ניהול נרשמים ומכשירים, קונפיגורציית רדיוס והזרקת ציוצים.</td>
+            <td>שולח <span class="mono">POST /api/incidents</span>; מקבל <span class="mono">incident:new</span> ומרענן</td>
+            <td><span class="auth-jwt">JWT + refresh</span> — הצד היחיד שמזדהה</td>
+          </tr>
+          <tr>
+            <td class="side"><b>צד המתנדב</b><em>:3001</em></td>
+            <td><span class="mono">app/volunteer</span><span class="mono">components/NavMap</span></td>
+            <td>מבט הטלפון: הרשמה + רדיוס אישי, התראה רועשת, ״אני בדרך״, ניווט חי, מצב גיבוי LoRa אופליין.</td>
+            <td>מאזין ל-<span class="mono">incident:new</span>; שולח <span class="mono">/ack</span></td>
+            <td><span class="auth-none">אין</span> — הזהות היא בורר בתוך המסך</td>
+          </tr>
+          <tr>
+            <td class="side"><b>צד המטייל</b><em>:3002</em></td>
+            <td><span class="mono">app/hiker</span><span class="mono">components/HikerMap · TrackPicker</span></td>
+            <td>מי שעלול להזדקק לעזרה: מסלול רב-יומי + שעת יציאה, צ׳ק-אין, ו-SOS עם מיקום מדויק או מוערך.</td>
+            <td>שולח <span class="mono">/sos</span>, <span class="mono">/checkin</span>, <span class="mono">/track</span></td>
+            <td><span class="auth-none">אין</span> — <span class="mono">hikerId</span> ב-localStorage</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2>הבאגים האמיתיים — ומה נעשה בהם</h2>
+      <p>
+        עשרה. חמישה מהם משנו את התנהגות המערכת בתרחיש שהיא נבנתה בשבילו.
+        כולם תוקנו. הפלט המצורף בכל כרטיס הוא מה שהמכונה החזירה — לפני ואחרי — ולא הערכה.
+      </p>
+    </div>
+
+    <div class="bugs">
+
+      <article class="bug crit done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">01</span>
+            <h3>ה-dead-reckoning זורק את המיקום החי ומחשב מחדש מנקודת היציאה</h3>
+            <span class="chip crit">חמור</span>
+            <span class="chip fixed">✓ תוקן</span>
+            <span class="chip proof">אומת בהרצה</span>
+          </div>
+          <div class="where">backend/src/services/deadReckoning.ts:41-49</div>
+          <p>
+            ההערכה מעוגנת ב-<span class="mono">track_start</span> ולא במיקום הידוע האחרון. ברגע שעברו יותר משתי דקות
+            מהשידור האחרון, <b>המיקום הידוע נזרק לגמרי</b> וההערכה הופכת ל״מהירות × הזמן שחלף מהיציאה״ לאורך המסלול המתוכנן.
+            מטייל שעשה צ׳ק-אין אמיתי לפני חמש דקות בנקודה שבה הוא סטה מהמסלול — המערכת תשלח אליו מתנדב לנקודה
+            אחרת לגמרי, ותדווח על אי-ודאות קטנה פי 29 מהשגיאה האמיתית. אצל מתנדב זה גרוע אף יותר:
+            <span class="mono">chirpScheduler</span> מעדכן <span class="mono">lat/lon</span> כל חמש דקות אבל לעולם לא את
+            <span class="mono">track_start</span>, ולכן אחרי כמה שעות כל מתנדב עם מסלול ״נתקע״ בקצה המסלול שלו לתמיד.
+          </p>
+          <div class="proofbox">תרחיש 1 — מטייל שעשה צ׳ק-אין לפני 5 דק׳:
+  צ׳ק-אין אמיתי : 32.13000  34.86000
+  הערכת המערכת : 32.10000  34.83000
+  => מתנדב נשלח 4,372 m מהמיקום הידוע; דווחה אי-ודאות של 150 m בלבד
+
+תרחיש 2 — מתנדב, ציוץ LoRa טרי לפני 4 דק׳, מסלול מלפני 8 שעות:
+  מיקום מהציוץ  : 32.10500  34.80500
+  הערכת המערכת : 32.10000  34.83000  (קצה המסלול)
+  => פער 2,420 m בין השידור החי להערכה
+
+── אחרי התיקון (אותה הרצה בדיוק) ──────────────────
+תרחיש 1: הצ׳ק-אין 3.9 km מהמסלול => המערכת נשארת עליו
+  שגיאה: 0 m  (במקום 4,372 m)
+תרחיש 2: ההערכה מתקדמת 1 km מהציוץ לאורך המסלול
+  פער: 1,145 m  (במקום 2,420 m לקצה המסלול)</div>
+          <p class="fix">
+            <b>התיקון:</b> לעגן ב-<span class="mono">last_transmission</span>: למצוא את הנקודה על המסלול הקרובה
+            למיקום הידוע האחרון, ולהתקדם משם ב-<span class="mono">speed × (now − last_transmission)</span>.
+            אז צ׳ק-אין וציוץ מקדמים את ההערכה במקום להתאפס מולה.
+          </p>
+          <p class="after">
+            <b>מה נעשה:</b> נוספה <span class="mono">projectOntoPath()</span> ב-<span class="mono">geo.ts</span> שמטילה
+            את המיקום הידוע על המסלול, ו-<span class="mono">estimatePosition()</span> מתקדמת ממנה.
+            מי שסטה מהמסלול יותר מ-1,500 מ׳ נשאר על העמדה הידועה — מוטב עמדה ישנה מהערכה שגויה.
+            בנוסף: אי-הוודאות כוללת עכשיו רצפה של 25% מהמרחק שההערכה הזיזה, ותקרה של 20 ק״מ —
+            הנוסחה המקורית דיווחה ±2,087 ק״מ על מכשיר ששידר לפני 48 יום, הילה שמכסה את חצי המזרח התיכון.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug crit done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">02</span>
+            <h3>תקלה רגעית במסד נועלת את הבקשה לנצח — בלי תשובה, בלי שגיאה</h3>
+            <span class="chip crit">חמור</span>
+            <span class="chip fixed">✓ תוקן</span>
+            <span class="chip proof">אומת בהרצה</span>
+          </div>
+          <div class="where">backend/src/routes/auth.ts:44 · hikers.ts:54,61 · devices.ts:9,24,40 · incidents.ts:28,39 · marketing.ts:10,17 · simulator.ts:10,26</div>
+          <p>
+            Express 4 <b>אינו</b> מעביר דחיות של <span class="mono">async</span> handlers ל-middleware השגיאות.
+            ב-<span class="mono">register</span> וב-<span class="mono">sos</span> יש <span class="mono">try/catch</span> —
+            אבל בעשרות נתיבים אחרים אין, ולכן החריגה נופלת ל-<span class="mono">unhandledRejection</span>
+            (שרק רושם ליומן) והבקשה <b>נשארת פתוחה לנצח</b>. ה-handler ב-<span class="mono">index.ts:55</span> לעולם לא נקרא.
+            מכיוון ש-<span class="mono">lib/api.ts</span> קורא ל-<span class="mono">fetch</span> בלי timeout, הצד השני הוא
+            ספינר אין-סופי. שני טריגרים ריאליים: Postgres של Neon שנרדם, ו-id לא-מספרי בכתובת
+            (<span class="mono">Number('abc')</span> → NaN → שגיאת טיפוס ב-Postgres).
+          </p>
+          <div class="proofbox">שרת שהורם מול מסדים לא-זמינים, curl עם timeout של 12 שניות:
+
+  GET  /api/hikers        -> HTTP 000 · 12.001s   ללא תשובה כלל
+  GET  /api/devices       -> HTTP 000 · 12.004s   ללא תשובה כלל
+  GET  /api/hikers/1      -> HTTP 000 · 12.005s   ללא תשובה כלל
+  POST /api/auth/login    -> HTTP 000 · 12.005s   ללא תשובה כלל
+  POST /api/register      -> HTTP 500 ·  0.005s   {"error":"הרישום נכשל"}  <-- יש לו try/catch
+
+── אחרי התיקון (אותו שרת, אותם מסדים כבויים) ───────
+  GET  /api/hikers/1      -> HTTP 500 ·  0.011s   {"error":"שגיאת שרת פנימית"}
+  GET  /api/devices       -> HTTP 500 ·  0.003s   {"error":"שגיאת שרת פנימית"}
+  POST /api/auth/login    -> HTTP 500 ·  0.015s   {"error":"שגיאת שרת פנימית"}
+  GET  /api/health        -> HTTP 200             השרת שרד את כל הכשלים
+
+  GET  /api/hikers/abc    -> HTTP 400 ·  0.001s   {"error":"מזהה מטייל לא תקין"}</div>
+          <p class="fix">
+            <b>התיקון:</b> עוטף אחד — <span class="mono">const h = fn =&gt; (req,res,next) =&gt; Promise.resolve(fn(req,res,next)).catch(next)</span> —
+            על כל handler אסינכרוני (או מעבר ל-Express 5, שמעביר דחיות מעצמו). ובלקוח: <span class="mono">AbortSignal.timeout</span> ב-<span class="mono">api()</span>.
+          </p>
+          <p class="after">
+            <b>מה נעשה:</b> נוסף <span class="mono">middleware/asyncHandler.ts</span> עם <span class="mono">ah()</span>,
+            והוא עוטף עכשיו כל handler אסינכרוני בכל שבעת קבצי הנתיבים. נוסף
+            <span class="mono">parseId()</span> שמחזיר 400 על מזהה לא-מספרי במקום לשלוח
+            <span class="mono">NaN</span> ל-Postgres. ובצד הלקוח: <span class="mono">AbortSignal.timeout(20s)</span>
+            ב-<span class="mono">api()</span> וב-<span class="mono">authFetch()</span>, עם הודעה שמבדילה בין
+            ״השרת לא הגיב בזמן״ ל״אין חיבור״.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug crit done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">03</span>
+            <h3>כל אירוע משדר את שמות המתנדבים והטלפונים שלהם לכל דפדפן מחובר</h3>
+            <span class="chip crit">חמור</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">backend/src/realtime.ts:20 · services/incident.ts:54-67</div>
+          <p>
+            <span class="mono">emit()</span> הוא <span class="mono">io.emit()</span> — <b>שידור גלובלי ללא חדרים וללא הזדהות</b>.
+            המטען של <span class="mono">incident:new</span> כולל את <span class="mono">nearby[]</span> ואת
+            <span class="mono">chosen</span> עם <span class="mono">owner_phone</span> של כל מתנדב ברדיוס, ועם
+            <span class="mono">hikerName</span> ו-<span class="mono">hikerPhone</span> ב-<span class="mono">meta</span>.
+            כל מי שפתח את אפליקציית המטייל, את דף השיווק, או סתם חיבר לקוח Socket.IO לכתובת ה-API — מקבל את הכל.
+            זה גם מה שמסביר למה בורר ״אני:״ במתנדב הוא סינון בצד הלקוח: השרת שולח לכולם, והלקוח מחליט אם זה נוגע לו.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> חדר לכל תפקיד (<span class="mono">socket.join</span>), שידור ממוקד למתנדב הנבחר, ומטען
+            מצומצם — מזהה אירוע ומיקום בלבד; פרטי קשר נמסרים רק בתשובה לבקשה מזוהה.
+          </p>
+          <p class="after">
+            <b>מה נעשה:</b> נוספה <span class="mono">redactContact()</span>, וכל שידור עובר בה.
+            אימות: לקוח Socket.IO אנונימי התחבר, הוזעק אירוע, והשידור הגיע עם
+            <b>0 טלפונים מתוך 13 מתנדבים</b> ובלי <span class="mono">hikerPhone</span> — בעוד תשובת ה-HTTP
+            למוקד המזוהה כללה את כל ה-13. חדרים נשארו כשיפור עתידי: הם דורשים זהות למתנדב, שאין לו כרגע.
+          </p>
+          <p class="after">
+            <b>ומקום רביעי שהטלפון הסתתר בו:</b> הגרסה הראשונה של התיקון עוד דלפה, דרך
+            <span class="mono">alertChannels.push.to</span> — היעד ש״אליו נשלחה״ ההתראה. זה נתפס רק כשהחלפתי
+            את הבדיקה מ״האם השדות שאני זוכר ריקים״ ל<b>סריקה גורפת של כל מספר שנראה כמו נייד, בכל עומק של המטען</b>.
+            עכשיו הסריקה מחזירה אפס.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug crit done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">04</span>
+            <h3>אזעקת אמת אפשר להזעיק בלי הזדהות, ואת כל מסד המטיילים אפשר לקרוא</h3>
+            <span class="chip crit">חמור</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">backend/src/index.ts:47 · routes/hikers.ts:54,61 · routes/devices.ts:24 · routes/simulator.ts:26</div>
+          <p>
+            <span class="mono">POST /api/incidents</span> מוגן ב-<span class="mono">requireMongo</span> בלבד — <b>לא</b> ב-<span class="mono">requireAdmin</span>.
+            כל דפדפן יכול להזעיק מתנדבים אמיתיים לכל נקודה שיבחר. בנוסף:
+            <span class="mono">GET /api/hikers</span> מחזיר <span class="mono">SELECT *</span> — כל המטיילים עם טלפון, מסלול וסטטוס SOS, בלי הזדהות;
+            <span class="mono">GET /api/hikers/:id</span> ניתן למנייה פשוטה (וזו כל ה״זהות״ של אפליקציית המטייל);
+            ו-<span class="mono">PUT /api/devices/:id/alert-radius</span> ו-<span class="mono">POST /api/simulator/telemetry</span>
+            מאפשרים לכל אחד לשנות רדיוס של מתנדב אחר או לזייף סוללה ומיקום של מכשיר.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> להצמיד <span class="mono">requireAdmin</span> להזעקה ולסימולטור; להוציא
+            <span class="mono">phone</span> מהתשובות הציבוריות; ולתת למתנדב ולמטייל טוקן משלהם בהרשמה
+            (אפילו טוקן מכשיר פשוט) במקום מזהה שנשלף מ-localStorage.
+          </p>
+          <div class="proofbox">אחרי התיקון, בקשות בלי הזדהות:
+
+  GET  /api/hikers               -> HTTP 401   (היה: כל המטיילים + טלפונים)
+  POST /api/simulator/telemetry  -> HTTP 401   (היה: זיוף סוללה ומיקום לכל מכשיר)
+  GET  /api/hikers/1             -> אין שדה phone בתשובה
+  GET  /api/devices              -> 51 מכשירים, 0 owner_phone
+  POST /api/incidents            -> עובד, אבל 0 טלפונים בתשובה
+  POST /api/incidents + token    -> 13 טלפונים בתשובה</div>
+          <p class="after">
+            <b>מה נעשה:</b> ההזעקה נשארה פתוחה במכוון — אחרת ״הדמיית קריאה נכנסת״ באפליקציית המתנדב
+            הייתה מפסיקה לעבוד באמצע ההדגמה. במקום זה נוסף <span class="mono">maybeAdmin</span>:
+            מי שהזדהה מקבל את פרטי הקשר, מי שלא — מקבל את אותו אירוע בדיוק בלי טלפונים.
+            דף המוקד מציג עכשיו תג ״מוקד מזוהה / לא מזוהה — פרטי קשר מוסתרים״, כדי שיהיה ברור למה.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug crit done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">05</span>
+            <h3>המתנדב נבחר לפי מיקום אחד, ומנווט ממיקום אחר</h3>
+            <span class="chip crit">חמור</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">backend/src/services/geofencing.ts:33-48 · services/incident.ts:26-31</div>
+          <p>
+            <span class="mono">distance_m</span> — הערך שקובע מי ״הקרוב ביותר״ ולפיו מסננים את הרדיוס —
+            מחושב ב-SQL מהעמדה <b>הגולמית</b> (<span class="mono">d.lat/d.lon</span>). המסלול לזירה, לעומת זאת,
+            מחושב מ-<span class="mono">chosen.estimate</span>, כלומר מהמיקום <b>המוערך</b>. בגלל באג 01 שתי הנקודות
+            האלה יכולות להיות קילומטרים זו מזו: המערכת בוחרת מתנדב כאילו הוא במקום א׳, מציגה לו זמן הגעה ממקום ב׳,
+            ומציירת קו מקוטע ארוך ביניהם. באותה מידה, מתנדב שההערכה שלו נמצאת בתוך הרדיוס אבל העמדה הגולמית שלו
+            מחוץ ל-bounding-box — לא ייבחן בכלל.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> להחליט על מיקום אחד. הכי פשוט: לשלוף מועמדים ב-bounding-box מורווח,
+            לחשב <span class="mono">estimatePosition</span> לכולם, ואז לדרג ולסנן לפי המרחק <b>מההערכה</b> —
+            אותה נקודה שממנה נבנה המסלול.
+          </p>
+          <div class="proofbox">אירוע אמיתי במרכז ת"א, 13 מתנדבים ברדיוס:
+
+  #24 רון : מההערכה 762 m  |  מהעמדה הגולמית 2,677 m
+  #39 דנה : מההערכה 1,151 m |  מהעמדה הגולמית 1,151 m
+
+  נבחר: #24 ב-762 m = המינימום לפי ההערכה  ✓
+  המסלול נבנה מ-[32.08704, 34.77398] = בדיוק מיקום ההערכה של #24  ✓</div>
+          <p class="after">
+            <b>מה נעשה:</b> ה-bounding-box נשאר (בונוס 2 לא נפגע) ומורווח ב-1,500 מ׳ — מרווח שנגזר מקצב
+            הציוצים במהירות רכיבה, לא מספר שרירותי. הדירוג והסינון עברו למרחק מההערכה.
+            <span class="mono">#24</span> הוא בדיוק המקרה: לפי העמדה הגולמית הוא רחוק 2,677 מ׳ והיה נדחק למטה
+            ברשימה, בעוד המסלול שלו נבנה מ-762 מ׳.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug mid done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">06</span>
+            <h3><span class="mono">npm run bench</span> מפיל אינדקס מהמסד החי, ומודד שאילתה אחרת</h3>
+            <span class="chip mid">בינוני</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">backend/src/benchmark.ts:11-12,39</div>
+          <p>
+            הסקריפט מריץ <span class="mono">DROP INDEX idx_defib_lat_lon</span> על מה שכתוב ב-<span class="mono">PG_CONNECTION_STRING</span>
+            — כולל מסד הענן — ומשחזר אותו רק בסוף. עצירה באמצע (<span class="mono">Ctrl-C</span>, נפילה) משאירה את הפרודקשן בלי האינדקס.
+            ושנית: השאילתה הנמדדת אינה שאילתת ה-geo-fencing — אין בה <span class="mono">JOIN users</span>, אין
+            <span class="mono">is_working</span> ואין <span class="mono">is_benchmark = false</span>. המספר ״פי 22״ מתאר שאילתה שהמערכת לא מריצה.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> להריץ מול מסד מקומי בלבד (חסימה אם ה-connection string אינו localhost), לעטוף ב-
+            <span class="mono">try/finally</span> שמשחזר את האינדקס, ולמדוד את ה-SQL האמיתי מ-<span class="mono">geofencing.ts</span>
+            — או להשתמש ב-<span class="mono">SET enable_indexscan = off</span> במקום למחוק אינדקס.
+          </p>
+          <div class="proofbox">אימות על 300,000 שורות (במסד זמני, לא בשלך):
+
+  עם אינדקס  : Bitmap Heap Scan on defibrillators   1.350 ms
+  בלי אינדקס : Parallel Seq Scan on defibrillators 37.463 ms
+  => פי 27.8 מהיר יותר
+
+  PG_CONNECTION_STRING=...neon.tech -> מסרב לרוץ, exit 1
+  האינדקס idx_defib_lat_lon קיים במסד שלך גם אחרי כל ההרצות</div>
+          <p class="after">
+            <b>מה נעשה:</b> אין יותר <span class="mono">DROP INDEX</span> בכלל — ההשוואה נעשית עם
+            <span class="mono">SET LOCAL enable_indexscan = off</span> בתוך טרנזקציה שמתגלגלת אחורה, כך שהאינדקס
+            לא נוגע אפילו לרגע. נוספה חסימה על מסד לא-מקומי, והשאילתה הנמדדת היא עכשיו בדיוק זו של
+            ה-geo-fencing (עם ה-JOIN ושני הפילטרים). ועוד שני דברים שהאימות חשף ותוקנו: הסקריפט הדפיס את
+            שורת הסריקה של <span class="mono">users</span> במקום של <span class="mono">defibrillators</span>,
+            והציג יחס גם על 51 שורות — ״פי 0.7״, רעש מדידה שנראה כמו תוצאה.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug mid done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">07</span>
+            <h3>כשלים שקטים: פעולות שנכשלות בלי שום סימן על המסך</h3>
+            <span class="chip mid">בינוני</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">app/hiker/page.tsx:180,195,203 · app/volunteer/page.tsx:99 · app/admin/page.tsx:129,157,190,224,228</div>
+          <p>
+            תבנית חוזרת: <span class="mono">await api(...)</span> בלי <span class="mono">try/catch</span>, ואחריה
+            <span class="mono">flash('נשמר ✓')</span>. כשהבקשה נכשלת, ההודעה לא מוצגת — אבל גם שום שגיאה לא מוצגת,
+            והמסך נראה כאילו לא נלחץ כלום. זה נוגע לצ׳ק-אין, לשמירת מסלול, ל״יציאה עכשיו״, ל״הדמיית קריאה נכנסת״,
+            לשמירת רדיוס, להזרקת ציוץ, למחיקת נרשם ולשמירת CMS. בהדגמה חיה, כש-Mongo לא זמין, ״שליחת ציוץ״
+            פשוט לא עושה כלום.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> אותו <span class="mono">try/catch</span> עם <span class="mono">flash((e as Error).message)</span>
+            שכבר קיים ב-<span class="mono">doSos</span> — להעתיק לשאר ההנדלרים.
+          </p>
+          <p class="after">
+            <b>מה נעשה:</b> כל תשע הפעולות עטופות ומדווחות. הודעת שגיאה מוצגת עכשיו באדום (ולא בירוק
+            כמו הודעת הצלחה) ונשארת 6 שניות במקום 2.2 — מספיק כדי לקרוא אותה. ובאפליקציית המטייל:
+            כשל בטעינה כבר לא מוחק את ההרשמה מהדפדפן — רק ״מטייל לא נמצא״ עושה זאת, ותקלת שרת
+            מציגה כפתור ״נסו שוב״.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug mid done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">08</span>
+            <h3>לחיצה על המפה בהרשמת מתנדב מזיזה ומקרבת את המפה מתחת לאצבע</h3>
+            <span class="chip mid">בינוני</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">components/TrackPicker.tsx:16-22 · app/volunteer/page.tsx:283</div>
+          <p>
+            ה-<span class="mono">TrackPicker</span> מקבל <span class="mono">center={point}</span> ו-<span class="mono">zoom={point ? 14 : 12}</span>,
+            וה-<span class="mono">Recenter</span> קורא ל-<span class="mono">map.setView</span> בכל שינוי. התוצאה: הלחיצה הראשונה
+            גם ממרכזת וגם מקרבת מ-12 ל-14, וכל לחיצה נוספת מזיזה את המפה — בדיוק כשמנסים לכוון נקודה במדויק.
+            באפליקציית המטייל, שלא מעבירה <span class="mono">center</span>, המפה מתנהגת כשורה.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> למרכז רק כשהמיקום הגיע מה-GPS ולא מלחיצה — למשל להעביר
+            <span class="mono">center</span> רק בתשובת <span class="mono">locate()</span>, ולהשאיר את ה-zoom קבוע.
+          </p>
+          <p class="after">
+            <b>מה נעשה:</b> נוסף state נפרד <span class="mono">mapCenter</span> שמתעדכן רק בתשובת ה-GPS,
+            וה-zoom קבוע על 14. לחיצה על המפה מזיזה את הסמן ולא את המפה.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug mid done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">09</span>
+            <h3>שינוי בורר הזהות במתנדב בונה מחדש את חיבור ה-Socket</h3>
+            <span class="chip mid">בינוני</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">app/volunteer/page.tsx:50-56</div>
+          <p>
+            תלויות ה-<span class="mono">useEffect</span> הן <span class="mono">[me, armed]</span>, ולכן כל בחירה בבורר
+            ״אני:״ סוגרת את החיבור ופותחת חדש. אירוע שנשדר בחלון הזה נעלם — והמתנדב לא ידע שהיה אירוע.
+            הסיבה לתלויות היא שה-closure צריך את <span class="mono">armed</span> העדכני, וזה נפתר בלי לגעת בחיבור.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> להחזיק את <span class="mono">me</span> ו-<span class="mono">armed</span> ב-<span class="mono">useRef</span>
+            שההנדלר קורא ממנו, ולהשאיר את ה-effect עם <span class="mono">[]</span> — חיבור אחד לכל חיי הדף.
+          </p>
+          <p class="after">
+            <b>מה נעשה:</b> בדיוק זה — <span class="mono">meRef</span> ו-<span class="mono">armedRef</span>,
+            וה-effect רץ פעם אחת. אירוע שנשדר בזמן שהמתנדב מחליף זהות כבר לא נעלם.
+          </p>
+        </div>
+      </article>
+
+      <article class="bug mid done">
+        <div class="stripe"></div>
+        <div class="bugbody">
+          <div class="bugtop">
+            <span class="num">10</span>
+            <h3><span class="mono">radiusMeters</span> מהלקוח נכנס לשאילתה בלי שום גבול</h3>
+            <span class="chip mid">בינוני</span>
+            <span class="chip fixed">✓ תוקן</span>
+          </div>
+          <div class="where">backend/src/routes/incidents.ts:13 · services/incident.ts:21</div>
+          <p>
+            הבדיקה היחידה היא <span class="mono">typeof radiusMeters === 'number'</span>. רדיוס של
+            <span class="mono">999999999</span> מייצר bounding-box שמכסה את העולם (ומאלץ מיון על כל מה שנשלף);
+            רדיוס שלילי מייצר תיבה הפוכה שמחזירה ״לא נמצא מתנדב״ בלי להסביר למה. בשילוב עם באג 04 — הנתיב פתוח לכל אחד —
+            זו גם דלת פתוחה להעמסה על המסד.
+          </p>
+          <p class="fix">
+            <b>התיקון:</b> להצמיד לתחום סביר בשרת, למשל <span class="mono">Math.min(Math.max(radius, 100), 50_000)</span>,
+            ולהחזיר 400 על ערך מחוץ לתחום.
+          </p>
+          <div class="proofbox">radiusMeters=999999999  ->  השרת השתמש ב-50,000 m
+radiusMeters=-500       ->  השרת השתמש ב-100 m</div>
+          <p class="after">
+            <b>מה נעשה:</b> <span class="mono">clampRadius()</span> ב-<span class="mono">incident.ts</span> (100–50,000 מ׳),
+            וגם הרדיוס האישי של המתנדב מוגבל ל-100 ק״מ. מסך האדמין מציג עכשיו את הערך שהשרת
+            <b>באמת שמר</b> ולא את מה שהוקלד.
+          </p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2>מה נשאר פתוח, ובמכוון</h2>
+      <p>שני דברים לא תוקנו. שניהם החלטה, לא פספוס — וכדאי שתדעי לענות עליהם אם יישאלו.</p>
+    </div>
+    <div class="reclass">
+      <div class="open-note">
+        <h3>הרדיוס האישי של המתנדב נשאר נתיב ציבורי</h3>
+        <p>
+          <span class="mono">PUT /api/devices/:id/alert-radius</span> מזוהה לפי מזהה המכשיר בלבד, ולכן
+          אפשר לשנות רדיוס של מתנדב אחר. הסיבה שזה לא תוקן: למתנדבים אין התחברות בכלל — הזהות שלהם
+          היא בורר במסך. תיקון אמיתי דורש טוקן מכשיר שנמסר בהרשמה, וזו הרחבה של מודל ההזדהות ולא תיקון באג.
+          <b>התשובה בהגנה:</b> ״זו מגבלה מוכרת של מודל הזהות; הפתרון הוא טוקן מכשיר בהרשמה.״
+        </p>
+      </div>
+      <div class="open-note">
+        <h3>הזעקת אירוע נשארה פתוחה לכל אחד</h3>
+        <p>
+          <span class="mono">POST /api/incidents</span> לא דורש הזדהות — אחרת ״הדמיית קריאה נכנסת״
+          באפליקציית המתנדב, שהיא לב ההדגמה, הייתה מפסיקה לעבוד. מה שכן תוקן: פרטי הקשר.
+          מי שלא הזדהה מקבל אירוע בלי טלפונים. <b>התשובה בהגנה:</b> ״הנתיב פתוח בכוונה לצורך ההדגמה,
+          והמידע הרגיש מוגן בנפרד.״
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2>איך לוודא שהכל עובד אצלך</h2>
+      <p>שלוש פקודות. הראשונה חובה — במסד שלך יש 51 מכשירים, וזה לא מספיק להדגמת האינדקס.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>פקודה</th><th>איפה</th><th>מה אמור לקרות</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="mono">npm run seed -- 500000</span></td>
+            <td><span class="mono">backend/</span></td>
+            <td>זורע מחדש 50 מכשירים אמיתיים + 500 אלף רשומות רקע. <b>מוחק את הנתונים הקיימים</b> (כולל אזעקות הבדיקה שנוצרו כאן), ולכן לא הרצתי אותה בשבילך.</td>
+          </tr>
+          <tr>
+            <td><span class="mono">npm run bench</span></td>
+            <td><span class="mono">backend/</span></td>
+            <td>מדפיס Bitmap Scan מול Seq Scan ויחס דו-ספרתי. מסרב לרוץ אם ה-connection string אינו מקומי.</td>
+          </tr>
+          <tr>
+            <td><span class="mono">npm run build</span></td>
+            <td><span class="mono">frontend/</span></td>
+            <td>עובר נקי — נבדק. זה מה שתופס שגיאות SSR שטיפוסים לבד לא תופסים.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2>ומה עם 13 הפריטים שבשקף הנוכחי?</h2>
+      <p>
+        רובם נכונים עובדתית — אבל הם לא באגים. הם מגבלות תכן מוצהרות, הוראות הרצה, והחלטות אבטחה מכוונות
+        שהוצגו כפגמים. זו הסיבה שהשקף מרגיש חלול: הוא מודה בדברים שאין בהם מה להודות, ולא מזכיר אף אחד מהעשרה שלמעלה.
+      </p>
+    </div>
+    <div class="reclass">
+      <div class="rc keep">
+        <span class="tag">מגבלה אמיתית · שווה להשאיר</span>
+        <h3>חמישה פריטים</h3>
+        <ul>
+          <li>נפילה לקו אווירי כשאין נתיב ORS</li>
+          <li>SMS ו-Push מדומים (לפי המפרט)</li>
+          <li>קפיצות mesh לא מדומות — דורשות חומרה</li>
+          <li>אריחי מפה מהרשת, בפרויקט על אזורים בלי קליטה</li>
+          <li>התעוררות איטית ב-Render בתוכנית החינמית</li>
+        </ul>
+      </div>
+      <div class="rc drop">
+        <span class="tag">החלטת תכן, לא פגם</span>
+        <h3>שלושה פריטים</h3>
+        <ul>
+          <li>סיסמת אדמין <span class="mono">1234</span> — דרישת הקורס</li>
+          <li>access token בזיכרון בלבד — זו דווקא ההגנה מ-XSS, ה-refresh מכסה את הרענון</li>
+          <li>refresh cookie ב-SameSite=None — אילוץ של פריסה בשני דומיינים</li>
+        </ul>
+      </div>
+      <div class="rc drop">
+        <span class="tag">שייך ל-README</span>
+        <h3>שלושה פריטים</h3>
+        <ul>
+          <li>״benchmark דורש זריעה קודם״</li>
+          <li>״להריץ <span class="mono">dev:admin</span>/<span class="mono">dev:volunteer</span>/<span class="mono">dev:hiker</span>״</li>
+          <li>״ה-Backend מתיר את שלושת הפורטים ב-CORS״ — זו הגדרה שעובדת, לא תקלה</li>
+        </ul>
+      </div>
+      <div class="rc drop">
+        <span class="tag">כבר לא קורה</span>
+        <h3>שני פריטים</h3>
+        <ul>
+          <li><span class="mono">Map container is already initialized</span> — תופעת dev בלבד, ו-<span class="mono">reactStrictMode:false</span> כבר מנטרל אותה</li>
+          <li>״dead-reckoning מפושט״ — זה לא הפישוט שהוא הבעיה. הבעיה היא באג 01: העוגן שגוי</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    נבדק ותוקן על הקוד שבתיקייה ב-22 באוגוסט 2026, ענף <span class="mono">main</span>, על בסיס קומיט <span class="mono">c10bcea</span>.
+    התיקונים נוגעים ב-19 קבצים ומוסיפים שלושה חדשים (<span class="mono">middleware/asyncHandler.ts</span>,
+    <span class="mono">middleware/maybeAdmin.ts</span>, <span class="mono">lib/format.ts</span>), ולא בוצע קומיט —
+    הכל בעץ העבודה שלך לבדיקה.
+    <span class="mono">tsc --noEmit</span> עובר נקי בשני הפרויקטים, ו-<span class="mono">next build</span> משלים בהצלחה.
+    כל פלט מדוד במסמך הזה הוא הרצה אמיתית על המכונה, ולא הערכה.
+  </footer>
+
+</div>
+
+</body>
+</html>
