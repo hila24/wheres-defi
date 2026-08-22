@@ -241,6 +241,11 @@ export default function RegisterPage() {
                     </label>
                   )}
                 </div>
+                {/* מסביר את המתח בין המסך למפרט: אם LoRa משדר מיקום, למה לסמן? */}
+                <p className="px-5 py-2.5 text-xs text-slate-400 border-t border-slate-100 leading-relaxed">
+                  זו נקודת הפתיחה. אם יש לכם מכשיר LoRa — הוא יעדכן את המיקום לבד בכל ציוץ.
+                  בלי LoRa, המיקום והמסלול שסימנתם הם הבסיס להערכת מיקומכם.
+                </p>
               </div>
             </Step>
           )}

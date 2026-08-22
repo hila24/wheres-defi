@@ -287,6 +287,10 @@ function IdleScreen({ armed, setArmed, me, setMe, devices, simulateIncoming, aud
                   ? <span className="text-emerald-700 font-bold">✓ המיקום סומן <span dir="ltr" className="font-normal">({point.lat.toFixed(4)}, {point.lon.toFixed(4)})</span></span>
                   : <span className="text-amber-800">טרם סומן מיקום</span>}
               </p>
+              {/* מסביר את המתח בין המסך למפרט: אם LoRa משדר מיקום, למה לסמן? */}
+              <p className="px-3 pb-2.5 text-[10px] text-slate-400 leading-relaxed">
+                זו נקודת הפתיחה. מכשיר ה-LoRa יעדכן את המיקום לבד בכל ציוץ.
+              </p>
             </div>
             <button type="submit" disabled={!point}
               className="w-full bg-lora text-white py-2 rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
