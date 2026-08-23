@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import ngeohash from 'ngeohash';
 import { query } from '../db/postgres.js';
+import { ah } from '../middleware/asyncHandler.js';
 
 export const registerRouter = Router();
 
@@ -10,7 +11,7 @@ const VALID_CATEGORIES = ['defib_with_lora', 'defib_no_lora', 'lora_only'] as co
 type Category = (typeof VALID_CATEGORIES)[number];
 
 // POST /api/register — יוצר משתמש, ואם הוא בעל דפיברילטור — גם רשומת מכשיר.
-registerRouter.post('/', async (req, res) => {
+registerRouter.post('/', ah(async (req, res) => {
   const { firstName, lastName, phone, category, loraId, lat, lon, track, trackSpeedKmh, alertRadiusM } = req.body ?? {};
 
   // אכיפת שדות חובה: שם פרטי + נייד.
@@ -72,4 +73,4 @@ registerRouter.post('/', async (req, res) => {
     console.error('שגיאת רישום:', err);
     return res.status(500).json({ error: 'הרישום נכשל — נסו שוב' });
   }
-});
+}));

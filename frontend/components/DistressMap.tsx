@@ -1,6 +1,7 @@
 'use client'; // Leaflet ניגש ל-window, לכן הרכיב חייב לרוץ רק בדפדפן (ייטען דינמית עם ssr:false).
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, CircleMarker, Circle, Polyline, Popup, useMapEvents } from 'react-leaflet';
+import { formatAge } from '@/lib/format';
 
 // טיפוסים משותפים (מגיעים מה-API).
 export interface Device {
@@ -10,7 +11,9 @@ export interface Device {
   alert_radius_m: number | null; // רדיוס אישי לקבלת קריאות (NULL = ללא הגבלה אישית)
 }
 export interface Estimate { lat: number; lon: number; estimated: boolean; ageSeconds: number; uncertaintyMeters: number; }
-export interface Nearby extends Device { distance_m: number; estimate: Estimate; owner_phone: string; }
+// owner_phone מגיע רק לבקשה שהזדהתה כאדמין; אחרת השרת מצנזר אותו (הגנה על פרטי המתנדבים).
+// raw_distance_m הוא המרחק מהעמדה הגולמית — לשקיפות בלבד; הדירוג לפי distance_m (מהמיקום המוערך).
+export interface Nearby extends Device { distance_m: number; raw_distance_m?: number; estimate: Estimate; owner_phone?: string | null; }
 export interface RouteResult { coordinates: [number, number][]; distanceMeters: number; durationSeconds: number; source: string; }
 export interface IncidentResult {
   location: { lat: number; lon: number }; radiusMeters: number;
@@ -97,9 +100,9 @@ function MarkerForResponder({ n, chosen }: { n: Nearby; chosen: boolean }) {
           <b>{n.owner_first_name}</b> {chosen && '⭐ נבחר'}<br />
           מרחק אווירי: {n.distance_m} מ׳<br />
           {n.has_lora ? `LoRa · סוללה ${n.battery_pct ?? '—'}%` : 'ללא LoRa (טלפון)'}<br />
-          טלפון: {n.owner_phone}<br />
+          טלפון: {n.owner_phone ?? 'התחברו כאדמין'}<br />
           {e.estimated
-            ? <span style={{ color: '#b45309' }}>מיקום מוערך (dead-reckoning) · שידור לפני {Math.round(e.ageSeconds / 60)} דק׳ · אי-ודאות ±{e.uncertaintyMeters} מ׳</span>
+            ? <span style={{ color: '#b45309' }}>מיקום מוערך (dead-reckoning) · שידור {formatAge(e.ageSeconds)} · אי-ודאות ±{e.uncertaintyMeters} מ׳</span>
             : <span style={{ color: '#15803d' }}>מיקום חי (שידור טרי)</span>}
         </Popup>
       </CircleMarker>

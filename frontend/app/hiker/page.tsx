@@ -41,13 +41,25 @@ export default function HikerPage() {
   }, []);
 
   // טוענים את נתוני המטייל כשיש מזהה.
+  const [loadErr, setLoadErr] = useState('');
+  const [retry, setRetry] = useState(0); // מפתח ניסיון חוזר — שינוי שלו מריץ את הטעינה מחדש
   useEffect(() => {
     if (hikerId == null) return;
+    setChecking(true);
     api<Hiker>(`/api/hikers/${hikerId}`)
-      .then((h) => setHiker(h))
-      .catch(() => { window.localStorage.removeItem(STORAGE_KEY); setHikerId(null); })
+      .then((h) => { setHiker(h); setLoadErr(''); })
+      .catch((err: Error) => {
+        // רק "מטייל לא נמצא" מצדיק ניתוק. שרת שלא זמין לא אמור למחוק את ההרשמה
+        // מהדפדפן — אחרת רענון בזמן תקלה מוחק את הזהות של המשתמש.
+        if (err.message.includes('לא נמצא')) {
+          window.localStorage.removeItem(STORAGE_KEY);
+          setHikerId(null);
+        } else {
+          setLoadErr(err.message);
+        }
+      })
       .finally(() => setChecking(false));
-  }, [hikerId]);
+  }, [hikerId, retry]);
 
   function onRegistered(id: number) {
     window.localStorage.setItem(STORAGE_KEY, String(id));
@@ -71,7 +83,16 @@ export default function HikerPage() {
           {/* overflow-y-auto: תוכן ארוך (טופס + מפה) נגלל בתוך המסגרת במקום להיחתך */}
           <div className="flex-1 overflow-y-auto">
             {checking ? <div className="p-6 text-slate-400">טוען…</div>
-              : hiker ? <Dashboard hiker={hiker} onReset={reset} onRefresh={() => api<Hiker>(`/api/hikers/${hiker.id}`).then(setHiker)} />
+              : hiker ? <Dashboard hiker={hiker} onReset={reset} onRefresh={() => api<Hiker>(`/api/hikers/${hiker.id}`).then(setHiker).catch(() => {})} />
+              : loadErr ? (
+                <div className="p-6 space-y-3 text-center">
+                  <p className="text-sm text-red-700">{loadErr}</p>
+                  <button onClick={() => setRetry((n) => n + 1)} className="text-sm bg-lora text-white px-4 py-2 rounded-lg font-bold">
+                    נסו שוב
+                  </button>
+                  <button onClick={reset} className="block mx-auto text-xs text-slate-400 underline">הרשמה מחדש</button>
+                </div>
+              )
               : <RegisterForm onRegistered={onRegistered} />}
           </div>
         </div>
@@ -175,10 +196,19 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
   // טוענים דפיברילטורים כדי שהמטייל יראה איפה יש עזרה בסביבה.
   useEffect(() => { api<Defib[]>('/api/devices').then(setDevices).catch(() => {}); }, []);
 
-  function flash(m: string) { setMsg(m); setTimeout(() => setMsg(''), 2200); }
+  // הודעה חולפת. שגיאה נשארת ארוך יותר — יש בה טקסט שצריך להספיק לקרוא.
+  function flash(m: string) {
+    setMsg(m);
+    const isError = !m.includes('✓') && !m.includes('🥾');
+    setTimeout(() => setMsg(''), isError ? 6000 : 2200);
+  }
   async function doCheckin(lat: number, lon: number) {
-    await api(`/api/hikers/${hiker.id}/checkin`, { method: 'POST', body: JSON.stringify({ lat, lon }) });
-    setMode('idle'); flash('צ׳ק-אין נשמר ✓'); onRefresh();
+    try {
+      await api(`/api/hikers/${hiker.id}/checkin`, { method: 'POST', body: JSON.stringify({ lat, lon }) });
+      setMode('idle'); flash('צ׳ק-אין נשמר ✓'); onRefresh();
+    } catch (err) {
+      flash((err as Error).message); // בלי זה, כשל בשמירה נראה כאילו כלום לא נלחץ
+    }
   }
   // שולח SOS. אם point סופק — מיקום מדויק שנועץ על המפה; אחרת — מיקום משוער (dead-reckoning).
   async function doSos(point?: Point | null) {
@@ -192,16 +222,24 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
   }
   async function saveRoute() {
     if (newTrack.length < 2) { flash('סמנו לפחות 2 נקודות'); return; }
-    await api(`/api/hikers/${hiker.id}/track`, {
-      method: 'PATCH',
-      body: JSON.stringify({ track: newTrack, trackSpeedKmh: speed, trackStart: new Date(startTime).toISOString() }),
-    });
-    setMode('idle'); setNewTrack([]); flash('המסלול נשמר ✓'); onRefresh();
+    try {
+      await api(`/api/hikers/${hiker.id}/track`, {
+        method: 'PATCH',
+        body: JSON.stringify({ track: newTrack, trackSpeedKmh: speed, trackStart: new Date(startTime).toISOString() }),
+      });
+      setMode('idle'); setNewTrack([]); flash('המסלול נשמר ✓'); onRefresh();
+    } catch (err) {
+      flash((err as Error).message); // המסלול נשאר על המסך כדי שלא יאבד
+    }
   }
   // "יציאה עכשיו" — מאפס את שעת היציאה לרגע זה (למי שהגדיר מסלול מראש ויצא רק עכשיו).
   async function startNow() {
-    await api(`/api/hikers/${hiker.id}/start`, { method: 'POST' });
-    flash('יציאה נרשמה — בהצלחה בטיול! 🥾'); onRefresh();
+    try {
+      await api(`/api/hikers/${hiker.id}/start`, { method: 'POST' });
+      flash('יציאה נרשמה — בהצלחה בטיול! 🥾'); onRefresh();
+    } catch (err) {
+      flash((err as Error).message);
+    }
   }
 
   return (
@@ -217,7 +255,10 @@ function Dashboard({ hiker, onReset, onRefresh }: { hiker: Hiker; onReset: () =>
         <button onClick={onReset} className="text-xs text-slate-400">התנתק</button>
       </div>
 
-      {msg && <div className="bg-green-50 text-green-700 text-sm text-center py-1">{msg}</div>}
+      {msg && (
+        <div className={`text-sm text-center py-1 ${msg.includes('✓') || msg.includes('🥾')
+          ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg}</div>
+      )}
       {mode === 'checkin' && <div className="bg-lora/10 text-lora text-xs text-center py-1.5">לחצו על המפה כדי לעדכן את מיקומכם הנוכחי</div>}
       {mode === 'route' && <div className="bg-lora/10 text-lora text-xs text-center py-1.5">לחצו על המפה לסימון מסלול הטיול, ואז "שמור מסלול"</div>}
       {mode === 'idle' && !sosPoint && !sos && <div className="bg-red-50 text-red-700 text-xs text-center py-1.5">💡 הקישו על המפה לסימון מקום, ואז "הזעק עזרה כאן"</div>}
