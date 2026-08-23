@@ -31,6 +31,9 @@ export default function VolunteerPage() {
   const [devicesErr, setDevicesErr] = useState('');
   const [simErr, setSimErr] = useState(''); // הודעת כשל של "הדמיית קריאה נכנסת"
   const [ackErr, setAckErr] = useState(''); // כשל בעדכון המוקד על "אני בדרך"
+  // התראת תחזוקה על המכשיר שלי. עד כה היא שודרה אבל רק מסך המוקד האזין לה —
+  // בעל המכשיר, שהוא היחיד שיכול להטעין אותו, לא ידע עליה כלום.
+  const [maintenance, setMaintenance] = useState<{ defibId: number; battery_pct: number; owner: string } | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const lastHandledId = useRef<string | null>(null); // מונע טיפול כפול באותו אירוע (socket + תגובת POST)
   // ה-handler של ה-socket צריך את הערכים העדכניים של me ו-armed, אבל אסור שהחיבור
@@ -60,6 +63,7 @@ export default function VolunteerPage() {
     const socket = io(API_BASE, { withCredentials: true });
     socketRef.current = socket;
     socket.on('incident:new', (p: IncidentPayload) => handleIncoming(p));
+    socket.on('maintenance:lowBattery', (m: { defibId: number; battery_pct: number; owner: string }) => handleMaintenance(m));
     return () => { socket.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -80,6 +84,16 @@ export default function VolunteerPage() {
     setPhase('alert');
     beep();
     navigator.vibrate?.([300, 150, 300, 150, 300]); // רטט (אם נתמך) — "מתגבר על נא להפריע"
+  }
+
+  // האם התראת התחזוקה נוגעת למכשיר שלי?
+  // כשנבחר מכשיר ספציפי — רק הוא. במצב "אוטומטי" אין לי מכשיר קבוע, ולכן מוצגת
+  // כל התראה (עם מזהה המכשיר), אחרת במצב הזה לא הייתה מגיעה אף התראה.
+  // בכוונה לא תלוי ב-armed: זו הודעת תחזוקה על תקינות המכשיר, לא קריאה שדורשת כוננות.
+  function handleMaintenance(m: { defibId: number; battery_pct: number; owner: string }) {
+    const meNow = meRef.current;
+    if (meNow !== 'auto' && String(m.defibId) !== meNow) return;
+    setMaintenance(m);
   }
 
   // צליל התראה קצר ב-Web Audio (מותר לנגן כי המשתמש כבר לחץ "הפעל אפליקציה").
@@ -163,6 +177,22 @@ export default function VolunteerPage() {
             <span className="font-bold">איפה דפי · מתנדב</span>
             <span className={`text-xs px-2 py-0.5 rounded-full ${armed ? 'bg-white/20' : 'bg-black/30'}`}>{armed ? 'פעיל' : 'כבוי'}</span>
           </div>
+
+          {/* התראת תחזוקה — מעל כל המסכים, אבל בלי לחסום קריאת מצוקה פעילה */}
+          {maintenance && (
+            <div className="bg-amber-100 border-b border-amber-300 px-3 py-2 flex items-start gap-2 shrink-0">
+              <span className="text-lg leading-none mt-0.5">🔋</span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[12.5px] font-bold text-amber-900">התראת תחזוקה — סוללה חלשה</div>
+                <div className="text-[11.5px] text-amber-800 leading-snug">
+                  המכשיר שלך (#{maintenance.defibId}) על {maintenance.battery_pct}% — יש להטעין אותו כדי להישאר ברשת.
+                </div>
+              </div>
+              <button onClick={() => setMaintenance(null)}
+                className="text-amber-700 text-xs font-bold px-1.5 py-0.5 hover:bg-amber-200 rounded shrink-0"
+                aria-label="סגירת ההתראה">✕</button>
+            </div>
+          )}
 
           {/* תוכן משתנה לפי המצב */}
           {/* overflow-y-auto: המסגרת בגובה קבוע, ותוכן ארוך (כמו טופס ההרשמה) חייב להיגלל ולא להיחתך */}
