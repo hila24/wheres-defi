@@ -20,7 +20,7 @@ export async function login(username: string, password: string): Promise<string>
     });
   } catch {
     // בלי ה-timeout, מסד שלא זמין היה משאיר את כפתור הכניסה תקוע בלי הודעה.
-    throw new Error('השרת לא הגיב — בדקו שהוא עלה ונסו שוב');
+    throw new Error('השרת לא הגיב — ייתכן שהוא מתעורר (עד ~80 שנ׳ בענן). נסו שוב');
   }
   if (!res.ok) throw new Error('שם משתמש או סיסמה שגויים');
   const data = await res.json();
@@ -64,7 +64,9 @@ export async function authFetch<T>(path: string, options: RequestInit = {}): Pro
     res = await doFetch();
   } catch (err) {
     const timedOut = err instanceof DOMException && err.name === 'TimeoutError';
-    throw new Error(timedOut ? 'השרת לא הגיב בזמן — נסו שוב' : 'אין חיבור לשרת');
+    throw new Error(timedOut
+      ? 'השרת לא הגיב בזמן — ייתכן שהוא מתעורר. נסו שוב'
+      : 'אין חיבור לשרת');
   }
   if (res.status === 401 && (await refresh())) {
     res = await doFetch(); // ניסיון שני עם token מרוענן
